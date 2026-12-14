@@ -1,6 +1,19 @@
 # CHANGELOG
 
 
+## v2.0.1 (2026-12-14)
+
+### Bug Fixes
+
+- Correct and expand NumPy API docstrings
+  ([`bb11e1f`](https://github.com/anogowski/pytest-item-dict/commit/bb11e1f6fc128386f7d6fb2dd8d93af8ab896346))
+
+Correct hierarchy and aggregation descriptions and document the package, tests, and examples with
+  NumPy-style docstrings.
+
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+
+
 ## v2.0.0 (2026-12-14)
 
 ### Bug Fixes
