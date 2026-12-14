@@ -25,13 +25,15 @@ This `pytest`_ plugin was generated with `Cookiecutter`_ along with `@hackebrot`
 Features
 --------
 
-* TODO
+* Collection and test-result hierarchies keyed by pytest node IDs.
+* Optional marker and duration tracking with aggregated outcome counts.
 
 
 Requirements
 ------------
 
-* TODO
+* Python 3.11 or newer.
+* pytest 9.0.2 or newer, but below pytest 10.
 
 
 Installation
@@ -45,12 +47,23 @@ You can install "pytest-item-dict" via `pip`_ from `PyPI`_::
 Usage
 -----
 
-* TODO
+The plugin registers automatically. Access the collection and result
+hierarchies from another pytest hook::
+
+    def pytest_sessionfinish(session):
+        plugin = session.config.pluginmanager.get_plugin("item_dict")
+        if plugin is not None:
+            print(plugin.collect_dict.hierarchy)
+            print(plugin.test_dict.hierarchy)
+
+Set ``create_item_dict = false`` in pytest configuration to disable it.
+See the project documentation for all configuration options.
 
 Contributing
 ------------
-Contributions are very welcome. Tests can be run with `tox`_, please ensure
-the coverage at least stays the same before you submit a pull request.
+Install contributor dependencies with ``uv sync --group dev`` and run tests
+with ``uv run pytest``. Run the compatibility matrix with ``uv run tox run``
+and build the documentation with ``uv run mkdocs build --strict``.
 
 License
 -------

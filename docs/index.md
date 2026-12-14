@@ -34,11 +34,22 @@ Every **parent node** automatically receives a `@counts` dict that sums the outc
 
 ## Installation
 
+Requires Python 3.11 or newer and pytest 9.0.2 or newer, but below pytest 10.
+
 ```shell
 pip install pytest-item-dict
 ```
 
 The plugin self-registers via the `pytest11` entry point — no `conftest.py` changes required for basic use.
+
+## Development
+
+```shell
+uv sync --group dev
+uv run pytest
+uv run tox run
+uv run mkdocs build --strict
+```
 
 ## INI options
 

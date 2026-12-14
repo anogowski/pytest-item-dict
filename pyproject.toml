@@ -38,6 +38,8 @@ classifiers = [
 	"Programming Language :: Python :: 3.11",
 	"Programming Language :: Python :: 3.12",
 	"Programming Language :: Python :: 3.13",
+	"Programming Language :: Python :: 3.14",
+	"Programming Language :: Python :: 3.15",
 	"Programming Language :: Python :: 3 :: Only",
 	"Programming Language :: Python :: Implementation :: CPython",
 	"Programming Language :: Python :: Implementation :: PyPy",
@@ -47,11 +49,50 @@ classifiers = [
 	"Topic :: Software Development :: Testing",
 	"Topic :: Utilities",
 ]
-dependencies = ["pytest>=8.3.0"]
+dependencies = ["pytest>=9.0.2,<10", "data-to-xml>=1.0.14"]
 [project.urls]
 Repository = "https://github.com/anogowski/pytest-item-dict"
 [project.entry-points.pytest11]
 item-dict = "pytest_item_dict.plugin"
+
+[dependency-groups]
+test = ["pytest>=9.0.2,<10"]
+dev = [
+	{ include-group = "test" },
+	"mkdocs>=1.6.1",
+	"mkdocstrings[python]",
+	"ruff",
+	"tox>=4.54.0",
+	"tox-uv",
+	"ty",
+]
+
+[tool.uv]
+package = true
+
+[tool.ruff]
+line-length = 150
+indent-width = 4
+target-version = "py311"
+preview = true
+output-prefer-rule-codes = false
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "D"]
+ignore = ["W191", "D206", "UP009", "D420"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.format]
+indent-style = "tab"
+docstring-code-format = true
+
+[tool.ty.environment]
+python-version = "3.11"
+
+[tool.ty.src]
+include = ["src", "tests"]
 
 
 [tool.semantic_release]
@@ -76,7 +117,7 @@ cache_dir = "./output/.pycache"
 pytester_example_dir = "./suites"
 
 # Test Directories
-testpaths = [".tests"]          #root testing directories
+testpaths = ["tests"]
 junit_duration_report = "total"
 junit_suite_name = "pytest"
 junit_family = "xunit2"

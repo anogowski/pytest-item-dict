@@ -60,6 +60,10 @@ ITEM_DICT_PLUGIN_NAME: Final[str] = "item_dict"
 def pytest_addoption(parser: Parser) -> None:
 	"""Register pytest ini options for the plugin.
 
+	Steps
+	-----
+	1. Register the hierarchy and attribute tracking options.
+
 	Parameters
 	----------
 	parser : pytest.Parser
@@ -77,6 +81,10 @@ def pytest_addoption(parser: Parser) -> None:
 def pytest_configure(config: Config) -> None:
 	"""Register :class:`ItemDictPlugin` with pytest's plugin manager.
 
+	Steps
+	-----
+	1. Register the plugin when hierarchy collection is enabled.
+
 	Parameters
 	----------
 	config : pytest.Config
@@ -90,6 +98,10 @@ def pytest_configure(config: Config) -> None:
 
 def pytest_unconfigure(config: Config) -> None:
 	"""Unregister :class:`ItemDictPlugin` from pytest's plugin manager.
+
+	Steps
+	-----
+	1. Look up and unregister the plugin if present.
 
 	Parameters
 	----------
@@ -107,6 +119,10 @@ def write_json_file(
     name: str = "hierarchy",
 ) -> None:
 	"""Serialise a hierarchy dict to a JSON file under ``output/reports/``.
+
+	Steps
+	-----
+	1. Create the output directory and write the hierarchy as JSON.
 
 	Parameters
 	----------
@@ -129,6 +145,10 @@ def write_xml_file(
     name: str = "hierarchy",
 ) -> None:
 	"""Serialise a hierarchy dict to an XML file under ``output/reports/``.
+
+	Steps
+	-----
+	1. Convert the hierarchy and write it to the output directory.
 
 	Parameters
 	----------
@@ -177,6 +197,7 @@ class ItemDictPlugin:
 	"""
 
 	def __init__(self, config: Config) -> None:
+		"""Initialize the collection and result hierarchies."""
 		self.config: Config = config
 		self.collect_dict: CollectionDict = CollectionDict(config=config)
 		self.test_dict: TestDict = TestDict(config=config)
@@ -189,6 +210,11 @@ class ItemDictPlugin:
 	    items: list[Item],
 	) -> None:
 		"""Build both hierarchy dicts immediately after collection.
+
+		Steps
+		-----
+		1. Initialize per-item state and build the collection hierarchy.
+		2. Copy the hierarchy and initialize test outcomes.
 
 		Parameters
 		----------
@@ -212,6 +238,10 @@ class ItemDictPlugin:
 
 	def pytest_collection_finish(self, session: Session) -> dict[Any, Any]:
 		"""Return the collection hierarchy after all modifications are applied.
+
+		Steps
+		-----
+		1. Record elapsed collection time and return the hierarchy.
 
 		Parameters
 		----------
