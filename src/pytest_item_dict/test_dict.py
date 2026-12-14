@@ -487,10 +487,9 @@ class TestDict(CollectionDict):
 		outcome_key: str = f"@{TestProperties.OUTCOME}"
 		duration_key: str = f"@{TestProperties.DURATION}"
 
-		# Structural leaf detection: no non-attribute dict children.
+		# Note 7: Phase nodes describe tests and must not count as separate tests
 		child_keys: list[str] = [k for k, v in node.items() if not k.startswith("@") and isinstance(v, dict) and k not in SETUP_TEARDOWN_KEYS]
 
-		# Note 6: Even an empty node is treated as a single test leaf
 		if not child_keys:
 			# ── Leaf node ──────────────────────────────────────────────
 			outcome: str = node.get(outcome_key, self.UNEXECUTED)
@@ -501,7 +500,6 @@ class TestDict(CollectionDict):
 		counts: defaultdict[str, int] = defaultdict(int)
 		total_duration: float = 0.0
 
-		# Note 7: Totals propagate even when parent-node storage is disabled
 		for key in child_keys:
 			child_counts, child_duration = self._aggregate_node(node[key])
 			for label, count in child_counts.items():
@@ -515,7 +513,6 @@ class TestDict(CollectionDict):
 
 		if self._set_hierarchy_outcomes:
 			node[f"@{TestProperties.COUNTS}"] = dict(counts)
-		# Note 8: Recording individual durations uses a separate configuration option
 		if self._set_hierarchy_durations:
 			node[f"@{TestProperties.TOTAL_DURATION}"] = total_duration
 

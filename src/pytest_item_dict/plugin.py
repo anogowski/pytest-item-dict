@@ -270,7 +270,6 @@ class ItemDictPlugin:
 			setattr(item, TestProperties.OUTCOME, "unexecuted")
 		self.collect_dict.create_hierarchy_dict(items=items)
 
-		# Note 3: Copy before adding markers so each hierarchy has its own option
 		self.test_dict.hierarchy = deepcopy(self.collect_dict.hierarchy)
 		self.test_dict.items = items
 
@@ -278,9 +277,9 @@ class ItemDictPlugin:
 		self.test_dict.set_unexecuted_test_outcomes()
 
 		if self.test_dict.set_setup_teardown:
-			# Note 4: Class objects distinguish same-named classes in different modules
 			class_first: dict[type, Item] = {}
 			class_last: dict[type, Item] = {}
+			# Note 4: A class with one item is both the first and last boundary
 			for item in items:
 				item_cls = getattr(item, "cls", None)
 				if item_cls is not None:
@@ -334,6 +333,7 @@ class ItemDictPlugin:
 		    The pytest session object.
 		"""
 		self.test_dict._total_duration = time.time() - self._suite_start_time
+		# Note 5: Record item durations before summing them into parent nodes
 		self.test_dict.run_ini_options()
 		if self.test_dict.set_setup_teardown:
 			self.test_dict.run_setup_teardown(
@@ -374,6 +374,7 @@ class ItemDictPlugin:
 		    Delegation point; the wrapped hook produces the
 		    :class:`~pytest.TestReport`.
 		"""
+		# Note 6: Hook wrappers resume after pytest produces the phase report
 		outcome = yield
 		report: TestReport = outcome.get_result()
 
@@ -381,7 +382,6 @@ class ItemDictPlugin:
 			prev_duration: float = getattr(item, TestProperties.DURATION)
 			setattr(item, TestProperties.DURATION, prev_duration + report.duration)
 
-		# Note 5: Without a call phase, setup failures retain the unexecuted outcome
 		match report.when:
 
 			case "call":

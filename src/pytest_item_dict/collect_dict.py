@@ -285,6 +285,7 @@ class CollectionDict:
 		"""
 		current: dict[Any, Any] = self._hierarchy
 		for part in key_path:
+			# Note 1: setdefault returns an existing child without replacing it
 			current = current.setdefault(part, {})
 
 	def _set_new_value(self, key_path: list[str], value: Any) -> None:
@@ -333,6 +334,7 @@ class CollectionDict:
 		"""
 		current: Any = self._hierarchy
 		for key in key_path:
+			# Note 2: A scalar cannot contain the remaining path components
 			if not isinstance(current, dict) or key not in current:
 				return None
 			current = current[key]
@@ -377,7 +379,6 @@ class CollectionDict:
 			node = self._hierarchy
 		if not node:
 			# Empty root means nothing was collected; empty leaf is a test item.
-			# Note 1: An empty root returns before refreshing the cached total
 			return 0 if is_root else 1
 		if all(k.startswith("@") for k in node):
 			return 1
@@ -416,6 +417,7 @@ class CollectionDict:
 			key = f"@{key}"
 		key_path.append(key)
 		self._set_new_value(key_path=key_path, value=value)
+		# Note 3: Restore the path for callers that reuse it for other attributes
 		key_path.pop()
 
 	def set_marker_attribute(self, item: Item) -> None:
@@ -464,7 +466,6 @@ class CollectionDict:
 		func
 		    Either :meth:`set_attribute` or :meth:`set_sub_element`.
 		"""
-		# Note 2: Shared ancestors are visited once for each descendant item
 		for item in self.items:
 			for parent in item.iter_parents():
 				type_name: str = type(parent).__name__
