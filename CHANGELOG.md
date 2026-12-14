@@ -1,6 +1,35 @@
 # CHANGELOG
 
 
+## v2.0.2 (2026-12-14)
+
+### Bug Fixes
+
+- Clarify test-count and metric documentation
+  ([`a360807`](https://github.com/anogowski/pytest-item-dict/commit/a36080769ad7bd647697910fa83db19dcac87302))
+
+Correct the documented caching and independent metric options and explain collection and reporting
+  invariants.
+
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+
+### Documentation
+
+- Clarify hierarchy and reporting behavior
+  ([`d42512b`](https://github.com/anogowski/pytest-item-dict/commit/d42512bf21fd14215d0f9d73511a18a3977047e4))
+
+Add educational comments and update package documentation.
+
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+
+- Explain hierarchy and reporting internals
+  ([`265f895`](https://github.com/anogowski/pytest-item-dict/commit/265f89592117ed17395caac24a2ad40a0df9e688))
+
+Clarify hierarchy traversal, pytest hook timing, and test aggregation.
+
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+
+
 ## v2.0.1 (2026-12-14)
 
 ### Bug Fixes
