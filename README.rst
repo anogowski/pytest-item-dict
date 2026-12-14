@@ -67,7 +67,7 @@ Requirements
 ------------
 
 * Python >= 3.11
-* pytest >= 8.3.0
+* pytest >= 9.0.2, < 10
 
 
 Installation
@@ -190,8 +190,9 @@ You can also call it manually on any subtree:
 
 Contributing
 ------------
-Contributions are very welcome. Tests can be run with `tox`_, please ensure
-the coverage at least stays the same before you submit a pull request.
+Install contributor dependencies with ``uv sync --group dev`` and run tests
+with ``uv run pytest``. Run the compatibility matrix with ``uv run tox run``
+and build the documentation with ``uv run mkdocs build --strict``.
 
 License
 -------
