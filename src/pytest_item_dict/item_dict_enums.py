@@ -26,6 +26,8 @@ TestProperties : StrEnum
 
 from enum import StrEnum
 
+# Note 7: StrEnum members work as string keys in pytest's ini API and dicts
+
 
 class INIOptions(StrEnum):
 	"""Define pytest ini-option keys recognized by the plugin.
@@ -48,7 +50,7 @@ class INIOptions(StrEnum):
 	    Persist test outcomes (passed/failed/skipped/unexecuted) into the
 	    test-run hierarchy dict.
 	SET_TEST_DURATIONS : str
-	    Persist individual and aggregated durations into the test-run dict.
+	    Persist individual durations into the test-run dict.
 	SET_TEST_MARKERS : str
 	    Persist pytest markers into the *test-run* hierarchy dict.
 	SET_TEST_HIERARCHY_OUTCOMES : str
