@@ -84,6 +84,14 @@ ignore = ["W191", "D206", "UP009", "D420"]
 [tool.ruff.lint.pydocstyle]
 convention = "numpy"
 
+[tool.ruff.lint.per-file-ignores]
+"src/pytest_item_dict/collect_dict.py" = ["E101", "D421"]
+"src/pytest_item_dict/test_dict.py" = ["E101", "D421"]
+"src/pytest_item_dict/plugin.py" = ["E101"]
+"src/pytest_item_dict/item_dict_enums.py" = ["E101"]
+"tests/test_item_dict.py" = ["E101"]
+"examples/conftest.py" = ["E101"]
+
 [tool.ruff.format]
 indent-style = "tab"
 docstring-code-format = true

@@ -2,7 +2,7 @@
 #	Dual License: BSD-3-Clause AND MPL-2.0	#
 #	Copyright (c) 2024, Adam Nogowski		#
 #############################################
-"""Pytest plugin entry point for pytest-item-dict.
+"""Provide the pytest-item-dict plugin entry point.
 
 This module registers :class:`ItemDictPlugin` with pytest's plugin manager,
 wires up the relevant hooks, and exposes two public objects:
@@ -16,10 +16,15 @@ wires up the relevant hooks, and exposes two public objects:
 Module-level helpers :func:`write_json_file` and :func:`write_xml_file`
 can serialise either hierarchy to disk on demand.
 
+Steps
+-----
+1. Register pytest options and the plugin.
+2. Collect item hierarchies and update test results.
+
 Attributes
 ----------
 ITEM_DICT_PLUGIN_NAME : str
-	Canonical name used to register and look up the plugin instance.
+    Canonical name used to register and look up the plugin instance.
 """
 
 from __future__ import annotations
@@ -60,10 +65,16 @@ ITEM_DICT_PLUGIN_NAME: Final[str] = "item_dict"
 def pytest_addoption(parser: Parser) -> None:
 	"""Register pytest ini options for the plugin.
 
+	Register the plugin's pytest ini settings and defaults.
+
+	Steps
+	-----
+	1. Register the item-dict configuration options.
+
 	Parameters
 	----------
-	parser : pytest.Parser
-		The pytest option parser.
+	parser
+	    The pytest option parser.
 	"""
 	group: pytest.OptionGroup = parser.getgroup(name=ITEM_DICT_PLUGIN_NAME)
 	parser.addini(name=INIOptions.CREATE_ITEM_DICT, type='bool', default=True, help='create collection and test hierarchical dicts')
@@ -80,10 +91,17 @@ def pytest_addoption(parser: Parser) -> None:
 def pytest_configure(config: Config) -> None:
 	"""Register :class:`ItemDictPlugin` with pytest's plugin manager.
 
+	Register the plugin only when its master option is enabled.
+
+	Steps
+	-----
+	1. Read the plugin enablement option.
+	2. Create and register the plugin when enabled.
+
 	Parameters
 	----------
-	config : pytest.Config
-		The active pytest configuration object.
+	config
+	    The active pytest configuration object.
 	"""
 	create_item_dict: bool = bool(config.getini(name=INIOptions.CREATE_ITEM_DICT))
 	if create_item_dict:
@@ -94,10 +112,17 @@ def pytest_configure(config: Config) -> None:
 def pytest_unconfigure(config: Config) -> None:
 	"""Unregister :class:`ItemDictPlugin` from pytest's plugin manager.
 
+	Remove the plugin if it was registered.
+
+	Steps
+	-----
+	1. Look up the plugin by name.
+	2. Unregister it when present.
+
 	Parameters
 	----------
-	config : pytest.Config
-		The active pytest configuration object.
+	config
+	    The active pytest configuration object.
 	"""
 	item_dict_plugin: object | None = config.pluginmanager.getplugin(name=ITEM_DICT_PLUGIN_NAME)
 	if item_dict_plugin is not None:
@@ -111,14 +136,21 @@ def write_json_file(
 ) -> None:
 	"""Serialise a hierarchy dict to a JSON file under ``output/reports/``.
 
+	Create the report directory and write the hierarchy as JSON.
+
+	Steps
+	-----
+	1. Build the output path and create its parent directory.
+	2. Serialize and write the hierarchy.
+
 	Parameters
 	----------
-	hierarchy : dict[str, Any]
-		The hierarchical dict to serialise.
-	prefix : str, optional
-		File-name prefix (default ``"collect"``).
-	name : str, optional
-		File-name stem (default ``"hierarchy"``).
+	hierarchy
+	    The hierarchical dict to serialise.
+	prefix
+	    File-name prefix (default ``"collect"``).
+	name
+	    File-name stem (default ``"hierarchy"``).
 	"""
 	output_file: str = Path(f"{__file__}/../../../output/reports/{prefix}_{name}.json").as_posix()
 	Path(output_file).parent.mkdir(mode=0o764, parents=True, exist_ok=True)
@@ -133,14 +165,21 @@ def write_xml_file(
 ) -> None:
 	"""Serialise a hierarchy dict to an XML file under ``output/reports/``.
 
+	Convert the hierarchy to XML and write a report file.
+
+	Steps
+	-----
+	1. Convert the hierarchy with a ``pytest`` root.
+	2. Create the report directory and write the XML.
+
 	Parameters
 	----------
-	hierarchy : dict[str, Any]
-		The hierarchical dict to serialise.
-	prefix : str, optional
-		File-name prefix (default ``"collect"``).
-	name : str, optional
-		File-name stem (default ``"hierarchy"``).
+	hierarchy
+	    The hierarchical dict to serialise.
+	prefix
+	    File-name prefix (default ``"collect"``).
+	name
+	    File-name stem (default ``"hierarchy"``).
 	"""
 	output_file: str = Path(f"{__file__}/../../../output/reports/{prefix}_{name}.xml").as_posix()
 	xml: XMLConverter = XMLConverter(my_dict=hierarchy, root_node="pytest")
@@ -150,7 +189,7 @@ def write_xml_file(
 
 
 class ItemDictPlugin:
-	"""Core pytest plugin that builds and maintains the item-dict hierarchies.
+	"""Manage the pytest item hierarchy dictionaries.
 
 	Two hierarchy dicts are managed throughout the session:
 
@@ -160,26 +199,40 @@ class ItemDictPlugin:
 	  incrementally with outcomes/durations as each test runs, then finalised
 	  (with aggregated counts) in ``pytest_sessionfinish``.
 
-	Parameters
-	----------
-	config : pytest.Config
-		The active pytest configuration object.
+	Steps
+	-----
+	1. Initialize the collection and test dictionaries.
+	2. Build hierarchies during collection and record results during the run.
 
 	Attributes
 	----------
 	config : pytest.Config
-		Stored reference to the pytest ``Config`` object.
+	    Stored reference to the pytest ``Config`` object.
 	collect_dict : CollectionDict
-		Hierarchy built from collected items.
+	    Hierarchy built from collected items.
 	test_dict : TestDict
-		Hierarchy extended with outcomes, durations, markers, and aggregated
-		counts.
+	    Hierarchy extended with outcomes, durations, markers, and aggregated
+	    counts.
 	_suite_start_time : float
-		Wall-clock timestamp captured at plugin instantiation, used to compute
-		total suite duration.
+	    Wall-clock timestamp captured at plugin instantiation, used to compute
+	    total suite duration.
 	"""
 
 	def __init__(self, config: Config) -> None:
+		"""Initialize plugin state.
+
+		Create independent collection and test hierarchies for the session.
+
+		Steps
+		-----
+		1. Store the pytest configuration.
+		2. Initialize the dictionaries, start time, and class boundary sets.
+
+		Parameters
+		----------
+		config
+		    Active pytest configuration.
+		"""
 		self.config: Config = config
 		self.collect_dict: CollectionDict = CollectionDict(config=config)
 		self.test_dict: TestDict = TestDict(config=config)
@@ -195,14 +248,22 @@ class ItemDictPlugin:
 	) -> None:
 		"""Build both hierarchy dicts immediately after collection.
 
+		Initialize item metrics and both hierarchy dictionaries.
+
+		Steps
+		-----
+		1. Initialize each item's duration and outcome.
+		2. Build and copy the collection hierarchy.
+		3. Record markers, initial outcomes, and class boundaries when enabled.
+
 		Parameters
 		----------
-		session : pytest.Session
-			The pytest session object.
-		config : pytest.Config
-			The pytest config object.
-		items : list[pytest.Item]
-			Ordered list of collected test items (may be filtered in place).
+		session
+		    The pytest session object.
+		config
+		    The pytest config object.
+		items
+		    Ordered list of collected test items (may be filtered in place).
 		"""
 		for item in items:
 			setattr(item, TestProperties.DURATION, 0.0)
@@ -230,15 +291,22 @@ class ItemDictPlugin:
 	def pytest_collection_finish(self, session: Session) -> dict[Any, Any]:
 		"""Return the collection hierarchy after all modifications are applied.
 
+		Record collection duration and count the collected tests.
+
+		Steps
+		-----
+		1. Record elapsed time and count hierarchy leaves.
+		2. Return the collection hierarchy.
+
 		Parameters
 		----------
-		session : pytest.Session
-			The pytest session object.
+		session
+		    The pytest session object.
 
 		Returns
 		-------
-		dict[Any, Any]
-			The root of the collection hierarchy dict.
+		result :
+		    The root of the collection hierarchy dict.
 		"""
 		self.collect_dict._total_duration = time.time() - self._suite_start_time
 		self.collect_dict.count_tests()
@@ -253,10 +321,15 @@ class ItemDictPlugin:
 		markers (if enabled), then runs :meth:`~TestDict.aggregate_counts` to
 		bubble outcome counts and total durations up through every parent node.
 
+		Steps
+		-----
+		1. Record elapsed time and enabled item properties.
+		2. Record phase results and aggregate metrics when enabled.
+
 		Parameters
 		----------
-		session : pytest.Session
-			The pytest session object.
+		session
+		    The pytest session object.
 		"""
 		self.test_dict._total_duration = time.time() - self._suite_start_time
 		self.test_dict.run_ini_options()
@@ -281,18 +354,23 @@ class ItemDictPlugin:
 		``"call"`` phase updates the test outcome; all phases contribute to the
 		cumulative item duration.
 
+		Steps
+		-----
+		1. Yield to pytest's report hook.
+		2. Accumulate duration and update enabled outcomes for the reported phase.
+
 		Parameters
 		----------
-		item : pytest.Item
-			The test item being reported.
-		call : pytest.CallInfo
-			Timing and exception information for the current test phase.
+		item
+		    The test item being reported.
+		call
+		    Timing and exception information for the current test phase.
 
 		Yields
 		------
 		None
-			Delegation point; the wrapped hook produces the
-			:class:`~pytest.TestReport`.
+		    Delegation point; the wrapped hook produces the
+		    :class:`~pytest.TestReport`.
 		"""
 		outcome = yield
 		report: TestReport = outcome.get_result()

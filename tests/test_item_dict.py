@@ -3,6 +3,16 @@
 #	Copyright (c) 2024, Adam Nogowski		#
 #############################################
 
+"""Test collection and test-run hierarchy behavior.
+
+Cover collection paths, plugin options, outcomes, and aggregation.
+
+Steps
+-----
+1. Set up isolated pytest projects and collection fixtures.
+2. Check generated hierarchy values and outcomes.
+"""
+
 import json
 import pytest
 
@@ -43,27 +53,123 @@ _WRITE_BOTH = _WRITE_COLLECT + _WRITE_TEST
 
 
 class TestGetKeyPath:
-	"""Direct unit tests for CollectionDict.get_key_path."""
+	"""Test pytest node-identifier decomposition.
+
+	Exercise collection key paths without running a pytest session.
+
+	Steps
+	-----
+	1. Run the focused cases for this hierarchy behavior.
+	"""
 
 	@pytest.fixture()
 	def cdict(self, pytester):
+		"""Create a collection hierarchy fixture.
+
+		Build a collection dictionary using an isolated pytest configuration.
+
+		Steps
+		-----
+		1. Create a minimal pytest configuration.
+		2. Return a collection dictionary using that configuration.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
+
+		Returns
+		-------
+		collection : CollectionDict
+		    Collection hierarchy configured for the temporary project.
+		"""
 		pytester.makeini("[pytest]")
 		config = pytester.parseconfig()
 		return CollectionDict(config=config)
 
 	def test_flat_file_and_function(self, cdict):
+		"""Split a flat module and function node identifier.
+
+		Compare the decomposed identifier with its expected hierarchy keys.
+
+		Steps
+		-----
+		1. Decompose the sample path.
+		2. Compare the result with the expected keys.
+
+		Parameters
+		----------
+		cdict : CollectionDict
+		    Collection hierarchy fixture.
+		"""
 		assert cdict.get_key_path("test_foo.py::test_bar") == ["test_foo.py", "test_bar"]
 
 	def test_nested_dir(self, cdict):
+		"""Split a node identifier with nested directories.
+
+		Compare the decomposed identifier with its expected hierarchy keys.
+
+		Steps
+		-----
+		1. Decompose the sample path.
+		2. Compare the result with the expected keys.
+
+		Parameters
+		----------
+		cdict : CollectionDict
+		    Collection hierarchy fixture.
+		"""
 		assert cdict.get_key_path("a/b/test_foo.py::test_bar") == ["a", "b", "test_foo.py", "test_bar"]
 
 	def test_class_nodeid(self, cdict):
+		"""Split a node identifier containing a test class.
+
+		Compare the decomposed identifier with its expected hierarchy keys.
+
+		Steps
+		-----
+		1. Decompose the sample path.
+		2. Compare the result with the expected keys.
+
+		Parameters
+		----------
+		cdict : CollectionDict
+		    Collection hierarchy fixture.
+		"""
 		assert cdict.get_key_path("test_foo.py::MyClass::test_bar") == ["test_foo.py", "MyClass", "test_bar"]
 
 	def test_file_only(self, cdict):
+		"""Keep a file-only path as a single key.
+
+		Compare the decomposed identifier with its expected hierarchy keys.
+
+		Steps
+		-----
+		1. Decompose the sample path.
+		2. Compare the result with the expected keys.
+
+		Parameters
+		----------
+		cdict : CollectionDict
+		    Collection hierarchy fixture.
+		"""
 		assert cdict.get_key_path("test_foo.py") == ["test_foo.py"]
 
 	def test_deep_class_nodeid(self, cdict):
+		"""Split a nested class and method node identifier.
+
+		Compare the decomposed identifier with its expected hierarchy keys.
+
+		Steps
+		-----
+		1. Decompose the sample path.
+		2. Compare the result with the expected keys.
+
+		Parameters
+		----------
+		cdict : CollectionDict
+		    Collection hierarchy fixture.
+		"""
 		result = cdict.get_key_path("sub/test_foo.py::MyClass::test_bar")
 		assert result == ["sub", "test_foo.py", "MyClass", "test_bar"]
 
@@ -74,6 +180,20 @@ class TestGetKeyPath:
 
 
 def test_plugin_registered_by_default(pytester):
+	"""Verify that the plugin is registered by default.
+
+	Exercise the case with an isolated pytest project.
+
+	Steps
+	-----
+	1. Set up and run the isolated pytest case.
+	2. Check the resulting output or hierarchy.
+
+	Parameters
+	----------
+	pytester : pytest.Pytester
+	    Isolated pytest project fixture.
+	"""
 	pytester.makepyfile("""
 		def test_pass():
 			pass
@@ -89,6 +209,20 @@ def test_plugin_registered_by_default(pytester):
 
 
 def test_plugin_disabled_by_ini(pytester):
+	"""Verify that the ini option disables plugin registration.
+
+	Exercise the case with an isolated pytest project.
+
+	Steps
+	-----
+	1. Set up and run the isolated pytest case.
+	2. Check the resulting output or hierarchy.
+
+	Parameters
+	----------
+	pytester : pytest.Pytester
+	    Isolated pytest project fixture.
+	"""
 	pytester.makeini("""
 		[pytest]
 		create_item_dict = false
@@ -113,6 +247,20 @@ def test_plugin_disabled_by_ini(pytester):
 
 
 def test_ini_options_in_help(pytester):
+	"""Verify that pytest help lists the plugin's ini options.
+
+	Exercise the case with an isolated pytest project.
+
+	Steps
+	-----
+	1. Set up and run the isolated pytest case.
+	2. Check the resulting output or hierarchy.
+
+	Parameters
+	----------
+	pytester : pytest.Pytester
+	    Isolated pytest project fixture.
+	"""
 	result = pytester.runpytest("--help")
 	result.stdout.fnmatch_lines([
 	    f"*{INIOptions.CREATE_ITEM_DICT}*",
@@ -133,6 +281,20 @@ def test_ini_options_in_help(pytester):
 
 
 def test_outcome_passed(pytester):
+	"""Verify that a passing test is recorded as passed.
+
+	Exercise the case with an isolated pytest project.
+
+	Steps
+	-----
+	1. Set up and run the isolated pytest case.
+	2. Check the resulting output or hierarchy.
+
+	Parameters
+	----------
+	pytester : pytest.Pytester
+	    Isolated pytest project fixture.
+	"""
 	pytester.makeconftest(_WRITE_TEST)
 	pytester.makepyfile(test_outcomes="""
 		def test_will_pass():
@@ -145,6 +307,20 @@ def test_outcome_passed(pytester):
 
 
 def test_outcome_failed(pytester):
+	"""Verify that a failing test is recorded as failed.
+
+	Exercise the case with an isolated pytest project.
+
+	Steps
+	-----
+	1. Set up and run the isolated pytest case.
+	2. Check the resulting output or hierarchy.
+
+	Parameters
+	----------
+	pytester : pytest.Pytester
+	    Isolated pytest project fixture.
+	"""
 	pytester.makeconftest(_WRITE_TEST)
 	pytester.makepyfile(test_outcomes="""
 		def test_will_fail():
@@ -157,6 +333,20 @@ def test_outcome_failed(pytester):
 
 
 def test_outcome_skipped(pytester):
+	"""Verify that a skipped test is recorded as skipped.
+
+	Exercise the case with an isolated pytest project.
+
+	Steps
+	-----
+	1. Set up and run the isolated pytest case.
+	2. Check the resulting output or hierarchy.
+
+	Parameters
+	----------
+	pytester : pytest.Pytester
+	    Isolated pytest project fixture.
+	"""
 	pytester.makeconftest(_WRITE_TEST)
 	pytester.makepyfile(test_outcomes="""
 		import pytest
@@ -171,7 +361,20 @@ def test_outcome_skipped(pytester):
 
 
 def test_unexecuted_outcome_set_on_collection(pytester):
-	"""test_dict hierarchy has 'unexecuted' for all tests immediately after collection."""
+	"""Verify that test_dict hierarchy has 'unexecuted' for all tests immediately after collection.
+
+	Exercise the case with an isolated pytest project.
+
+	Steps
+	-----
+	1. Set up and run the isolated pytest case.
+	2. Check the resulting output or hierarchy.
+
+	Parameters
+	----------
+	pytester : pytest.Pytester
+	    Isolated pytest project fixture.
+	"""
 	pytester.makeconftest(_WRITE_COLLECT + """
 import json
 from pathlib import Path
@@ -192,6 +395,20 @@ def pytest_collection_finish(session):
 
 
 def test_outcomes_disabled(pytester):
+	"""Verify that disabled outcome reporting omits the outcome.
+
+	Exercise the case with an isolated pytest project.
+
+	Steps
+	-----
+	1. Set up and run the isolated pytest case.
+	2. Check the resulting output or hierarchy.
+
+	Parameters
+	----------
+	pytester : pytest.Pytester
+	    Isolated pytest project fixture.
+	"""
 	pytester.makeini("""
 		[pytest]
 		set_test_dict_outcomes = false
@@ -208,6 +425,20 @@ def test_outcomes_disabled(pytester):
 
 
 def test_multiple_outcomes_in_same_file(pytester):
+	"""Verify distinct outcomes for tests in the same file.
+
+	Exercise the case with an isolated pytest project.
+
+	Steps
+	-----
+	1. Set up and run the isolated pytest case.
+	2. Check the resulting output or hierarchy.
+
+	Parameters
+	----------
+	pytester : pytest.Pytester
+	    Isolated pytest project fixture.
+	"""
 	pytester.makeconftest(_WRITE_TEST)
 	pytester.makepyfile(test_multi="""
 		def test_a():
@@ -227,6 +458,20 @@ def test_multiple_outcomes_in_same_file(pytester):
 
 
 def test_outcome_class_based_tests(pytester):
+	"""Verify outcomes for class-based tests.
+
+	Exercise the case with an isolated pytest project.
+
+	Steps
+	-----
+	1. Set up and run the isolated pytest case.
+	2. Check the resulting output or hierarchy.
+
+	Parameters
+	----------
+	pytester : pytest.Pytester
+	    Isolated pytest project fixture.
+	"""
 	pytester.makeconftest(_WRITE_TEST)
 	pytester.makepyfile(test_cls="""
 		class TestGroup:
@@ -242,6 +487,20 @@ def test_outcome_class_based_tests(pytester):
 
 
 def test_outcome_nested_directory(pytester):
+	"""Verify outcomes in nested test directories.
+
+	Exercise the case with an isolated pytest project.
+
+	Steps
+	-----
+	1. Set up and run the isolated pytest case.
+	2. Check the resulting output or hierarchy.
+
+	Parameters
+	----------
+	pytester : pytest.Pytester
+	    Isolated pytest project fixture.
+	"""
 	pytester.mkpydir("sub")
 	(pytester.path / "sub" / "test_nested.py").write_text("def test_nested_one():\n\tassert True\n")
 	pytester.makeconftest(_WRITE_TEST)
@@ -256,6 +515,20 @@ def test_outcome_nested_directory(pytester):
 
 
 def test_collect_markers_set(pytester):
+	"""Verify marker recording in the collection hierarchy.
+
+	Exercise the case with an isolated pytest project.
+
+	Steps
+	-----
+	1. Set up and run the isolated pytest case.
+	2. Check the resulting output or hierarchy.
+
+	Parameters
+	----------
+	pytester : pytest.Pytester
+	    Isolated pytest project fixture.
+	"""
 	pytester.makeini("""
 		[pytest]
 		set_collect_dict_markers = true
@@ -275,6 +548,20 @@ def test_collect_markers_set(pytester):
 
 
 def test_collect_markers_not_set_by_default(pytester):
+	"""Verify collection markers are disabled by default.
+
+	Exercise the case with an isolated pytest project.
+
+	Steps
+	-----
+	1. Set up and run the isolated pytest case.
+	2. Check the resulting output or hierarchy.
+
+	Parameters
+	----------
+	pytester : pytest.Pytester
+	    Isolated pytest project fixture.
+	"""
 	pytester.makeconftest(_WRITE_COLLECT + """
 import json
 from pathlib import Path
@@ -306,6 +593,20 @@ def pytest_sessionfinish(session, exitstatus):
 
 
 def test_test_dict_markers_set(pytester):
+	"""Verify marker recording in the test hierarchy.
+
+	Exercise the case with an isolated pytest project.
+
+	Steps
+	-----
+	1. Set up and run the isolated pytest case.
+	2. Check the resulting output or hierarchy.
+
+	Parameters
+	----------
+	pytester : pytest.Pytester
+	    Isolated pytest project fixture.
+	"""
 	pytester.makeini("""
 		[pytest]
 		set_test_dict_markers = true
@@ -330,6 +631,20 @@ def test_test_dict_markers_set(pytester):
 
 
 def test_durations_set(pytester):
+	"""Verify that enabled test durations are recorded.
+
+	Exercise the case with an isolated pytest project.
+
+	Steps
+	-----
+	1. Set up and run the isolated pytest case.
+	2. Check the resulting output or hierarchy.
+
+	Parameters
+	----------
+	pytester : pytest.Pytester
+	    Isolated pytest project fixture.
+	"""
 	pytester.makeini("""
 		[pytest]
 		set_test_dict_durations = true
@@ -345,6 +660,20 @@ def test_durations_set(pytester):
 
 
 def test_durations_not_set_by_default(pytester):
+	"""Verify test durations are disabled by default.
+
+	Exercise the case with an isolated pytest project.
+
+	Steps
+	-----
+	1. Set up and run the isolated pytest case.
+	2. Check the resulting output or hierarchy.
+
+	Parameters
+	----------
+	pytester : pytest.Pytester
+	    Isolated pytest project fixture.
+	"""
 	pytester.makeconftest(_WRITE_TEST)
 	pytester.makepyfile(test_nodur="""
 		def test_something():
@@ -361,27 +690,41 @@ def test_durations_not_set_by_default(pytester):
 
 
 class TestAggregation:
-	"""Verify that ``aggregate_counts`` bubbles metrics up through all levels.
+	"""Test hierarchical outcome and duration aggregation.
 
 	Each test in this class is a targeted mathematical assertion: given N tests
 	with known outcomes at a particular hierarchy level, the ``@counts`` stored
 	at the parent node must exactly match the expected breakdown.
 
+	Steps
+	-----
+	1. Run the focused cases for this hierarchy behavior.
+
 	Attributes
 	----------
 	_WRITE_TEST : str
-		Shared conftest snippet (module-level constant) that serialises the
-		test-dict hierarchy to ``test.json`` in the pytester temp directory.
+	    Shared conftest snippet (module-level constant) that serialises the
+	    test-dict hierarchy to ``test.json`` in the pytester temp directory.
 	"""
 
 	def test_counts_at_module_level(self, pytester):
-		"""``@counts`` at module level sums all functions in that file.
+		"""Verify that ``@counts`` at module level sums all functions in that file.
 
 		Given two passing tests and one failing test in ``test_math.py``, the
 		module node ``test_math.py`` must expose::
 
-			"@counts": {"passed": 2, "failed": 1, "skipped": 0,
-						"unexecuted": 0, "total": 3}
+		        "@counts": {"passed": 2, "failed": 1, "skipped": 0,
+		                                "unexecuted": 0, "total": 3}
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
 		"""
 		pytester.makeini("""
 			[pytest]
@@ -406,11 +749,21 @@ class TestAggregation:
 		assert counts["total"] == 3
 
 	def test_counts_at_class_level(self, pytester):
-		"""``@counts`` at class level sums only the tests inside that class.
+		"""Verify that ``@counts`` at class level sums only the tests inside that class.
 
 		Given one pass, one fail, and one inline-skip inside ``TestGroup``,
 		the class node must expose the correct breakdown without including
 		any tests from sibling classes or module-level functions.
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
 		"""
 		pytester.makeini("""
 			[pytest]
@@ -437,12 +790,22 @@ class TestAggregation:
 		assert counts["total"] == 3
 
 	def test_counts_at_folder_level(self, pytester):
-		"""``@counts`` at folder level spans all files in that directory.
+		"""Verify that ``@counts`` at folder level spans all files in that directory.
 
 		Two sibling test files — one passing, one failing — must produce
 		a folder-level ``@counts`` that sums across both files::
 
-			folder/@counts == {"passed": 1, "failed": 1, "total": 2, ...}
+		        folder/@counts == {"passed": 1, "failed": 1, "total": 2, ...}
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
 		"""
 		pytester.makeini("""
 			[pytest]
@@ -460,12 +823,22 @@ class TestAggregation:
 		assert counts["total"] == 2
 
 	def test_counts_bubble_up_through_all_levels(self, pytester):
-		"""Counts flow correctly from leaf → class → module → folder.
+		"""Verify that counts flow correctly from leaf → class → module → folder.
 
 		Mathematical invariant: the count at every ancestor must equal the
 		sum of all leaf outcomes under it.  This test checks that all three
 		ancestor levels carry identical totals when there is only one
 		module/class in scope.
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
 		"""
 		pytester.makeini("""
 			[pytest]
@@ -490,10 +863,20 @@ class TestAggregation:
 				                          f"expected {key}={val}, got {node[key]}")
 
 	def test_counts_parametrized_each_variant_is_leaf(self, pytester):
-		"""Each parametrized variant counts as a separate leaf test.
+		"""Verify that each parametrized variant counts as a separate leaf test.
 
 		Three parameter values on a single function must produce a module-level
 		``@counts["total"]`` of 3, with all three reported as "passed".
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
 		"""
 		pytester.makeini("""
 			[pytest]
@@ -514,10 +897,20 @@ class TestAggregation:
 		assert counts["total"] == 3
 
 	def test_counts_mixed_classes_and_functions(self, pytester):
-		"""Module ``@counts`` sums class-based and standalone functions.
+		"""Verify that module ``@counts`` sums class-based and standalone functions.
 
 		Given one standalone pass, one class with a pass and a fail, the
 		module total must be 3 (2 passed, 1 failed).
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
 		"""
 		pytester.makeini("""
 			[pytest]
@@ -547,10 +940,20 @@ class TestAggregation:
 		assert class_counts["total"] == 2
 
 	def test_counts_no_double_counting(self, pytester):
-		"""Leaf outcomes are the sole source of truth; parent sums never inflate.
+		"""Verify that leaf outcomes are the sole source of truth; parent sums never inflate.
 
 		Two sibling classes each containing two tests must produce a module
 		total of exactly 4 (not 8 or any other inflated number).
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
 		"""
 		pytester.makeini("""
 			[pytest]
@@ -578,12 +981,22 @@ class TestAggregation:
 		assert module_counts["total"] == 4  # not 8 — no double-counting
 
 	def test_duration_aggregated_at_module_level(self, pytester):
-		"""``@total_duration`` at module level equals the sum of leaf durations.
+		"""Verify that ``@total_duration`` at module level equals the sum of leaf durations.
 
 		With ``set_test_dict_durations = true``, every leaf stores ``@duration``
 		(float seconds) and every parent stores ``@total_duration``.  The
 		module's ``@total_duration`` must exactly equal the arithmetic sum of
 		its children's ``@duration`` values.
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
 		"""
 		pytester.makeini("""
 			[pytest]
@@ -607,7 +1020,20 @@ class TestAggregation:
 		assert abs(module_total - (leaf_one + leaf_two)) < 1e-9
 
 	def test_duration_not_aggregated_when_disabled(self, pytester):
-		"""``@total_duration`` must be absent when durations are not enabled."""
+		"""Verify that ``@total_duration`` must be absent when durations are not enabled.
+
+		Exercise the case with an isolated pytest project.
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
+		"""
 		pytester.makeconftest(_WRITE_TEST)
 		pytester.makepyfile(test_nodur="""
 			def test_one():
@@ -622,11 +1048,21 @@ class TestAggregation:
 	# ------------------------------------------------------------------
 
 	def test_hierarchy_counts_absent_by_default(self, pytester):
-		"""``@counts`` must not appear at parent nodes unless explicitly enabled.
+		"""Verify that ``@counts`` must not appear at parent nodes unless explicitly enabled.
 
 		The ``set_test_hierarchy_dict_outcomes`` ini option defaults to
 		``false``; without it ``aggregate_counts`` is never called and no
 		``@counts`` key should appear anywhere in the hierarchy.
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
 		"""
 		pytester.makeconftest(_WRITE_TEST)
 		pytester.makepyfile(test_no_counts="""
@@ -638,7 +1074,20 @@ class TestAggregation:
 		assert "@counts" not in h.get("test_no_counts.py", {})
 
 	def test_hierarchy_counts_enabled(self, pytester):
-		"""``@counts`` appears at parent nodes when the option is enabled."""
+		"""Verify that ``@counts`` appears at parent nodes when the option is enabled.
+
+		Exercise the case with an isolated pytest project.
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
+		"""
 		pytester.makeini("""
 			[pytest]
 			set_test_hierarchy_dict_outcomes = true
@@ -658,7 +1107,7 @@ class TestAggregation:
 		assert counts["total"] == 2
 
 	def test_executed_count_in_hierarchy_counts(self, pytester):
-		"""``@counts["executed"]`` equals ``total - unexecuted``.
+		"""Verify that ``@counts["executed"]`` equals ``total - unexecuted``.
 
 		With two run tests and one collected-but-unexecuted test (simulated by
 		checking the hierarchy mid-session), the ``executed`` field must equal
@@ -666,6 +1115,16 @@ class TestAggregation:
 
 		Here we simply verify that ``executed`` equals ``total`` when every
 		collected test actually ran (zero unexecuted).
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
 		"""
 		pytester.makeini("""
 			[pytest]
@@ -689,12 +1148,22 @@ class TestAggregation:
 	# ------------------------------------------------------------------
 
 	def test_hierarchy_durations_absent_by_default(self, pytester):
-		"""``@total_duration`` must not appear unless the hierarchy option is set.
+		"""Verify that ``@total_duration`` must not appear unless the hierarchy option is set.
 
 		``set_test_hierarchy_dict_durations`` defaults to ``false``, so even
 		when ``set_test_dict_durations`` is ``true`` the parent-level
 		``@total_duration`` key must be absent when the hierarchy option is
 		off.
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
 		"""
 		pytester.makeini("""
 			[pytest]
@@ -710,7 +1179,20 @@ class TestAggregation:
 		assert "@total_duration" not in h.get("test_no_hier_dur.py", {})
 
 	def test_hierarchy_durations_enabled(self, pytester):
-		"""``@total_duration`` appears at parent nodes when the option is enabled."""
+		"""Verify that ``@total_duration`` appears at parent nodes when the option is enabled.
+
+		Exercise the case with an isolated pytest project.
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
+		"""
 		pytester.makeini("""
 			[pytest]
 			set_test_dict_durations = true
@@ -738,16 +1220,33 @@ set_test_dict_setup_teardown = true
 
 
 class TestSetupTeardown:
-	"""Verify optional setup/teardown phase reporting.
+	"""Test optional setup and teardown reporting.
 
 	When ``set_test_dict_setup_teardown = true`` the test-dict hierarchy gains
 	extra nodes (``setup_method``, ``teardown_method``, ``setup_function``,
 	``teardown_function``, ``setup_class``, ``teardown_class``) that record
 	the phase outcome but are *excluded* from ``@counts`` aggregation.
+
+	Steps
+	-----
+	1. Run the focused cases for this hierarchy behavior.
 	"""
 
 	def test_not_present_by_default(self, pytester):
-		"""setup_method / teardown_method absent unless the option is enabled."""
+		"""Verify that setup_method / teardown_method absent unless the option is enabled.
+
+		Exercise the case with an isolated pytest project.
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
+		"""
 		pytester.makeconftest(_WRITE_TEST)
 		pytester.makepyfile(test_default="""
 			class TestG:
@@ -761,7 +1260,20 @@ class TestSetupTeardown:
 		assert "teardown_method" not in test_node
 
 	def test_setup_method_present_for_class_test(self, pytester):
-		"""setup_method and teardown_method appear inside each class-based test."""
+		"""Verify that setup_method and teardown_method appear inside each class-based test.
+
+		Exercise the case with an isolated pytest project.
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
+		"""
 		pytester.makeini(_SETUP_TEARDOWN_INI)
 		pytester.makeconftest(_WRITE_TEST)
 		pytester.makepyfile(test_cls_setup="""
@@ -778,7 +1290,20 @@ class TestSetupTeardown:
 		assert test_node["teardown_method"]["@outcome"] == "passed"
 
 	def test_setup_function_present_for_module_level_test(self, pytester):
-		"""setup_function / teardown_function appear inside module-level functions."""
+		"""Verify that setup_function / teardown_function appear inside module-level functions.
+
+		Exercise the case with an isolated pytest project.
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
+		"""
 		pytester.makeini(_SETUP_TEARDOWN_INI)
 		pytester.makeconftest(_WRITE_TEST)
 		pytester.makepyfile(test_fn_setup="""
@@ -794,7 +1319,20 @@ class TestSetupTeardown:
 		assert test_node["teardown_function"]["@outcome"] == "passed"
 
 	def test_setup_class_at_class_node(self, pytester):
-		"""setup_class appears at the class node when the class defines it."""
+		"""Verify that setup_class appears at the class node when the class defines it.
+
+		Exercise the case with an isolated pytest project.
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
+		"""
 		pytester.makeini(_SETUP_TEARDOWN_INI)
 		pytester.makeconftest(_WRITE_TEST)
 		pytester.makepyfile(test_sc="""
@@ -825,7 +1363,20 @@ class TestSetupTeardown:
 		assert "test_two" in class_node
 
 	def test_setup_class_absent_when_class_lacks_it(self, pytester):
-		"""setup_class / teardown_class absent if the class does not define them."""
+		"""Verify that setup_class / teardown_class absent if the class does not define them.
+
+		Exercise the case with an isolated pytest project.
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
+		"""
 		pytester.makeini(_SETUP_TEARDOWN_INI)
 		pytester.makeconftest(_WRITE_TEST)
 		pytester.makepyfile(test_nosc="""
@@ -840,7 +1391,20 @@ class TestSetupTeardown:
 		assert "teardown_class" not in class_node
 
 	def test_setup_failure_recorded(self, pytester):
-		"""A failing setup_method shows 'failed' for the setup_method outcome."""
+		"""Verify that a failing setup_method shows 'failed' for the setup_method outcome.
+
+		Exercise the case with an isolated pytest project.
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
+		"""
 		pytester.makeini(_SETUP_TEARDOWN_INI)
 		pytester.makeconftest(_WRITE_TEST)
 		pytester.makepyfile(test_setup_fail="""
@@ -857,7 +1421,20 @@ class TestSetupTeardown:
 		assert test_node["setup_method"]["@outcome"] == "failed"
 
 	def test_teardown_failure_recorded(self, pytester):
-		"""A failing teardown_method shows 'failed' for the teardown_method outcome."""
+		"""Verify that a failing teardown_method shows 'failed' for the teardown_method outcome.
+
+		Exercise the case with an isolated pytest project.
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
+		"""
 		pytester.makeini(_SETUP_TEARDOWN_INI)
 		pytester.makeconftest(_WRITE_TEST)
 		pytester.makepyfile(test_teardown_fail="""
@@ -874,12 +1451,22 @@ class TestSetupTeardown:
 		assert test_node["teardown_method"]["@outcome"] == "failed"
 
 	def test_setup_teardown_not_counted_in_hierarchy(self, pytester):
-		"""setup_class, setup_method, teardown_method never count toward @counts.
+		"""Verify that setup_class, setup_method, teardown_method never count toward @counts.
 
 		With two actual tests in a class that has setup_class, teardown_class,
 		and setup_method / teardown_method defined, the class ``@counts``
 		should reflect only the two test results (total=2) and not inflate
 		due to the extra setup/teardown nodes.
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
 		"""
 		pytester.makeini("""
 			[pytest]
@@ -916,7 +1503,20 @@ class TestSetupTeardown:
 		assert counts["passed"] == 2
 
 	def test_setup_teardown_not_counted_for_functions(self, pytester):
-		"""setup_function / teardown_function do not inflate module @counts."""
+		"""Verify that setup_function / teardown_function do not inflate module @counts.
+
+		Exercise the case with an isolated pytest project.
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
+		"""
 		pytester.makeini("""
 			[pytest]
 			set_test_dict_setup_teardown = true
@@ -955,10 +1555,30 @@ def pytest_collection_finish(session):
 
 
 class TestCountTests:
-	"""Verify that count_tests() sets @tests on all non-leaf nodes and caches _total_tests."""
+	"""Test collected test counts throughout the hierarchy.
+
+	Exercise stored and cached counts at multiple hierarchy levels.
+
+	Steps
+	-----
+	1. Run the focused cases for this hierarchy behavior.
+	"""
 
 	def test_total_tests_cached_on_root(self, pytester):
-		"""_total_tests equals the number of collected items."""
+		"""Verify that _total_tests equals the number of collected items.
+
+		Exercise the case with an isolated pytest project.
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
+		"""
 		pytester.makeconftest(_WRITE_COLLECT_TESTS)
 		pytester.makepyfile(test_abc="""
 			def test_one():
@@ -973,7 +1593,20 @@ class TestCountTests:
 		assert total == 3
 
 	def test_tests_attribute_on_root(self, pytester):
-		"""@tests appears at the root of the collect hierarchy."""
+		"""Verify that @tests appears at the root of the collect hierarchy.
+
+		Exercise the case with an isolated pytest project.
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
+		"""
 		pytester.makeconftest(_WRITE_COLLECT_TESTS)
 		pytester.makepyfile(test_two="""
 			def test_a():
@@ -986,7 +1619,20 @@ class TestCountTests:
 		assert h["@tests"] == 2
 
 	def test_tests_attribute_on_module(self, pytester):
-		"""@tests on a module node equals the number of tests in that file."""
+		"""Verify that @tests on a module node equals the number of tests in that file.
+
+		Exercise the case with an isolated pytest project.
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
+		"""
 		pytester.makeconftest(_WRITE_COLLECT_TESTS)
 		pytester.makepyfile(test_mod="""
 			def test_x():
@@ -1001,7 +1647,20 @@ class TestCountTests:
 		assert h["test_mod.py"]["@tests"] == 3
 
 	def test_tests_attribute_on_class(self, pytester):
-		"""@tests on a class node equals only the tests inside that class."""
+		"""Verify that @tests on a class node equals only the tests inside that class.
+
+		Exercise the case with an isolated pytest project.
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
+		"""
 		pytester.makeconftest(_WRITE_COLLECT_TESTS)
 		pytester.makepyfile(test_cls="""
 			class TestGroup:
@@ -1015,7 +1674,20 @@ class TestCountTests:
 		assert h["test_cls.py"]["TestGroup"]["@tests"] == 2
 
 	def test_tests_attribute_on_folder(self, pytester):
-		"""@tests on a folder node sums all tests beneath it."""
+		"""Verify that @tests on a folder node sums all tests beneath it.
+
+		Exercise the case with an isolated pytest project.
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
+		"""
 		pytester.mkpydir("suite")
 		(pytester.path / "suite" / "test_a.py").write_text("def test_one():\n\tpass\n")
 		(pytester.path / "suite" / "test_b.py").write_text("def test_two():\n\tpass\ndef test_three():\n\tpass\n")
@@ -1025,7 +1697,20 @@ class TestCountTests:
 		assert h["suite"]["@tests"] == 3
 
 	def test_tests_absent_on_leaf(self, pytester):
-		"""Leaf (test function) nodes must not have @tests."""
+		"""Verify that leaf (test function) nodes must not have @tests.
+
+		Exercise the case with an isolated pytest project.
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
+		"""
 		pytester.makeconftest(_WRITE_COLLECT_TESTS)
 		pytester.makepyfile(test_leaf="""
 			def test_only():
@@ -1037,7 +1722,20 @@ class TestCountTests:
 		assert "@tests" not in leaf
 
 	def test_tests_counts_are_consistent_across_levels(self, pytester):
-		"""@tests at every ancestor level equals the sum of its children's @tests."""
+		"""Verify that @tests at every ancestor level equals the sum of its children's @tests.
+
+		Exercise the case with an isolated pytest project.
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
+		"""
 		(pytester.path / "grp").mkdir()
 		(pytester.path / "grp" / "test_first.py").write_text("def test_one():\n\tpass\ndef test_two():\n\tpass\n")
 		(pytester.path / "grp" / "test_second.py").write_text("def test_three():\n\tpass\n")
@@ -1050,7 +1748,20 @@ class TestCountTests:
 		assert h["@tests"] == 3
 
 	def test_count_tests_called_automatically(self, pytester):
-		"""count_tests() is invoked by pytest_collection_finish without manual calls."""
+		"""Verify that count_tests() is invoked by pytest_collection_finish without manual calls.
+
+		Exercise the case with an isolated pytest project.
+
+		Steps
+		-----
+		1. Set up and run the isolated pytest case.
+		2. Check the resulting output or hierarchy.
+
+		Parameters
+		----------
+		pytester : pytest.Pytester
+		    Isolated pytest project fixture.
+		"""
 		pytester.makeconftest(_WRITE_COLLECT_TESTS)
 		pytester.makepyfile(test_auto="""
 			def test_one():

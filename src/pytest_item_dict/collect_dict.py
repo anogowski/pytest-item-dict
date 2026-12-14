@@ -2,7 +2,7 @@
 #	Dual License: BSD-3-Clause AND MPL-2.0	#
 #	Copyright (c) 2024, Adam Nogowski		#
 #############################################
-"""Core hierarchical dictionary builder for pytest items.
+"""Build hierarchical dictionaries from pytest items.
 
 This module provides :class:`CollectionDict`, which converts a flat list of
 :class:`pytest.Item` objects into a nested Python dictionary keyed by the
@@ -12,6 +12,11 @@ name, and function name).
 The class is intentionally general-purpose: it stores no per-plugin state and
 can be sub-classed (see :class:`~pytest_item_dict.test_dict.TestDict`) to add
 richer metrics such as outcomes, durations, and aggregated counts.
+
+Steps
+-----
+1. Import the types used to construct collection hierarchies.
+2. Define the collection hierarchy builder.
 """
 
 # Python Includes
@@ -25,47 +30,61 @@ from pytest_item_dict.item_dict_enums import INIOptions, CollectTypes
 
 
 class CollectionDict:
-	"""Builds and queries a hierarchical dictionary from a pytest item list.
+	"""Build and query a hierarchical dictionary from pytest items.
 
 	The hierarchy mirrors the nodeid structure::
 
-		{
-			"folder": {
-				"test_module.py": {
-					"TestClass": {
-						"test_method": {}
-					}
-				}
-			}
-		}
+	    {
+	        "folder": {
+	            "test_module.py": {
+	                "TestClass": {
+	                    "test_method": {}
+	                }
+	            }
+	        }
+	    }
 
 	Attribute keys (e.g. ``@outcome``, ``@markers``) are stored alongside
 	child keys using :meth:`set_attribute`.  Sub-element keys (without the
 	``@`` prefix) are stored with :meth:`set_sub_element`.
 
-	Parameters
-	----------
-	config : pytest.Config
-		Active pytest configuration object, used to read ini options.
+	Steps
+	-----
+	1. Initialize collection state from pytest configuration.
+	2. Build and update the hierarchy from collected items.
 
 	Attributes
 	----------
 	_config : pytest.Config
-		Stored reference to the pytest ``Config`` object.
+	    Stored reference to the pytest ``Config`` object.
 	_hierarchy : dict[Any, Any]
-		Root of the hierarchical dict.  Populated by
-		:meth:`create_hierarchy_dict` and mutated in place by all ``set_*``
-		methods.  Always anchored at the root; never re-pointed to an inner
-		node.
+	    Root of the hierarchical dict.  Populated by
+	    :meth:`create_hierarchy_dict` and mutated in place by all ``set_*``
+	    methods.  Always anchored at the root; never re-pointed to an inner
+	    node.
 	_items : list[pytest.Item]
-		Ordered list of collected test items.
+	    Ordered list of collected test items.
 	_total_duration : float
-		Cumulative wall-clock duration of the suite (seconds).
+	    Cumulative wall-clock duration of the suite (seconds).
 	_add_markers : bool
-		Whether to persist pytest markers into the hierarchy.
+	    Whether to persist pytest markers into the hierarchy.
 	"""
 
 	def __init__(self, config: Config) -> None:
+		"""Initialize a collection hierarchy.
+
+		Read the marker option and initialize per-instance collection state.
+
+		Steps
+		-----
+		1. Store the pytest configuration.
+		2. Initialize the hierarchy, item list, counters, and marker option.
+
+		Parameters
+		----------
+		config
+		    Active pytest configuration.
+		"""
 		self._config: Config = config
 		# Instance-level initialization avoids the mutable-class-variable trap
 		# where a shared default dict would bleed state across instances.
@@ -81,13 +100,19 @@ class CollectionDict:
 
 	@property
 	def hierarchy(self) -> dict[Any, Any]:
-		"""Root of the hierarchical dictionary.
+		"""Return the root hierarchy dictionary.
+
+		Expose the mutable root mapping.
+
+		Steps
+		-----
+		1. Return the stored hierarchy.
 
 		Returns
 		-------
-		dict[Any, Any]
-			The root mapping whose keys are top-level directory / module
-			names derived from collected item nodeids.
+		result :
+		    The root mapping whose keys are top-level directory / module
+		    names derived from collected item nodeids.
 		"""
 		return self._hierarchy
 
@@ -95,22 +120,34 @@ class CollectionDict:
 	def hierarchy(self, hierarchy: dict[Any, Any]) -> None:
 		"""Replace the entire hierarchy with *hierarchy*.
 
+		Replace the root mapping used by subsequent operations.
+
+		Steps
+		-----
+		1. Store the supplied hierarchy.
+
 		Parameters
 		----------
-		hierarchy : dict[Any, Any]
-			New root mapping to use.
+		hierarchy
+		    New root mapping to use.
 		"""
 		self._hierarchy = hierarchy
 
 	@property
 	def items(self) -> list[Item]:
-		"""Collected test items.
+		"""Return the collected items.
+
+		Expose the ordered item list used by hierarchy operations.
+
+		Steps
+		-----
+		1. Return the stored items.
 
 		Returns
 		-------
-		list[pytest.Item]
-			The ordered list set by :meth:`create_hierarchy_dict` or via the
-			setter.
+		result :
+		    The ordered list set by :meth:`create_hierarchy_dict` or via the
+		    setter.
 		"""
 		return self._items
 
@@ -118,21 +155,33 @@ class CollectionDict:
 	def items(self, items: list[Item]) -> None:
 		"""Replace the stored item list.
 
+		Replace the list used by hierarchy operations.
+
+		Steps
+		-----
+		1. Store the supplied items.
+
 		Parameters
 		----------
-		items : list[pytest.Item]
-			New ordered list of collected test items.
+		items
+		    New ordered list of collected test items.
 		"""
 		self._items = items
 
 	@property
 	def total_duration(self) -> float:
-		"""Total suite wall-clock duration in seconds.
+		"""Return the total suite duration in seconds.
+
+		Expose the duration recorded for the collection.
+
+		Steps
+		-----
+		1. Return the stored duration.
 
 		Returns
 		-------
-		float
-			Sum of all test durations recorded for this collection.
+		result :
+		    Elapsed wall-clock time recorded for this collection.
 		"""
 		return self._total_duration
 
@@ -140,10 +189,16 @@ class CollectionDict:
 	def total_duration(self, duration: float) -> None:
 		"""Set the total suite duration.
 
+		Replace the stored wall-clock duration.
+
+		Steps
+		-----
+		1. Store the supplied duration.
+
 		Parameters
 		----------
-		duration : float
-			Wall-clock duration in seconds.
+		duration
+		    Wall-clock duration in seconds.
 		"""
 		self._total_duration = duration
 
@@ -158,11 +213,16 @@ class CollectionDict:
 		inserted into ``_hierarchy`` so that the resulting structure mirrors
 		the file-system and class layout.
 
+		Steps
+		-----
+		1. Store the ordered item list.
+		2. Create each item's hierarchy path.
+
 		Parameters
 		----------
-		items : list[pytest.Item]
-			Ordered list of collected test items from
-			``pytest_collection_modifyitems``.
+		items
+		    Ordered list of collected test items from
+		    ``pytest_collection_modifyitems``.
 		"""
 		self._items = items
 		for item in self._items:
@@ -177,16 +237,21 @@ class CollectionDict:
 		(e.g. ``test_fn[a-b]``) are kept intact as leaf keys so that each
 		variant is represented as a separate, independently counted leaf node.
 
+		Steps
+		-----
+		1. Split directory components on slashes.
+		2. Split the last component on pytest's double-colon separator.
+
 		Parameters
 		----------
-		path : str
-			A pytest nodeid (e.g. ``"a/b/test_mod.py::MyClass::test_fn[p]"``)
-			or a plain file-system path.
+		path
+		    A pytest nodeid (e.g. ``"a/b/test_mod.py::MyClass::test_fn[p]"``)
+		    or a plain file-system path.
 
 		Returns
 		-------
-		list[str]
-			Ordered list of keys suitable for traversing ``_hierarchy``.
+		result :
+		    Ordered list of keys suitable for traversing ``_hierarchy``.
 
 		Examples
 		--------
@@ -208,17 +273,15 @@ class CollectionDict:
 		``self._hierarchy`` always remains anchored at the root dict.
 		Missing intermediate nodes are created as plain empty dicts.
 
+		Steps
+		-----
+		1. Traverse from the root using a local cursor.
+		2. Create missing nodes as empty dictionaries.
+
 		Parameters
 		----------
-		key_path : list[str]
-			Ordered sequence of keys from root to leaf.
-
-		Notes
-		-----
-		The previous implementation re-assigned ``self._hierarchy`` on each
-		iteration, causing it to drift to the innermost leaf of the last
-		processed item.  This method fixes that by using a separate local
-		variable for traversal.
+		key_path
+		    Ordered sequence of keys from root to leaf.
 		"""
 		current: dict[Any, Any] = self._hierarchy
 		for part in key_path:
@@ -230,13 +293,18 @@ class CollectionDict:
 		Traverses ``_hierarchy`` from the root, creating missing intermediate
 		nodes as needed, and sets the terminal key to *value*.
 
+		Steps
+		-----
+		1. Traverse or create the parent nodes.
+		2. Assign the terminal value.
+
 		Parameters
 		----------
-		key_path : list[str]
-			Ordered sequence of keys; the last key is set to *value*.
-		value : Any
-			The value to store at
-			``_hierarchy[key_path[0]][...][key_path[-1]]``.
+		key_path
+		    Ordered sequence of keys; the last key is set to *value*.
+		value
+		    The value to store at
+		    ``_hierarchy[key_path[0]][...][key_path[-1]]``.
 		"""
 		current: dict[str, Any] = self._hierarchy
 		for key in key_path[:-1]:
@@ -246,15 +314,22 @@ class CollectionDict:
 	def get_value_from_key_path(self, key_path: list[str]) -> Any | None:
 		"""Retrieve the value stored at *key_path* in ``_hierarchy``.
 
+		Return the stored value or ``None`` for an unavailable path.
+
+		Steps
+		-----
+		1. Traverse the keys from the hierarchy root.
+		2. Return the value or ``None`` when traversal fails.
+
 		Parameters
 		----------
-		key_path : list[str]
-			Ordered sequence of keys from root to the target node.
+		key_path
+		    Ordered sequence of keys from root to the target node.
 
 		Returns
 		-------
-		Any or None
-			The stored value, or ``None`` if any key along the path is absent.
+		result :
+		    The stored value, or ``None`` if any key along the path is absent.
 		"""
 		current: Any = self._hierarchy
 		for key in key_path:
@@ -272,16 +347,22 @@ class CollectionDict:
 		When called on the root (i.e. *node* is ``None``), the result is also
 		cached in :attr:`_total_tests`.
 
+		Steps
+		-----
+		1. Identify empty or attribute-only leaves.
+		2. Count child dictionaries and store parent totals.
+		3. Cache the root total when processing a non-leaf root.
+
 		Parameters
 		----------
-		node : dict[Any, Any] or None, optional
-			The subtree to count from.  Defaults to the root
-			``_hierarchy``.
+		node
+		    The subtree to count from.  Defaults to the root
+		    ``_hierarchy``.
 
 		Returns
 		-------
-		int
-			Total number of test leaf nodes found in *node*.
+		result :
+		    Total number of test leaf nodes found in *node*.
 
 		Examples
 		--------
@@ -316,14 +397,19 @@ class CollectionDict:
 		child-node keys.  If *key* already starts with ``"@"`` it is left
 		unchanged.
 
+		Steps
+		-----
+		1. Ensure the attribute key starts with ``@``.
+		2. Write the value at the extended path.
+
 		Parameters
 		----------
-		key_path : list[str]
-			Path to the target parent node.
-		key : str
-			Attribute name; ``"@"`` is prepended if absent.
-		value : Any
-			Value to store.
+		key_path
+		    Path to the target parent node.
+		key
+		    Attribute name; ``"@"`` is prepended if absent.
+		value
+		    Value to store.
 		"""
 		if not key.startswith("@"):
 			key = f"@{key}"
@@ -337,10 +423,15 @@ class CollectionDict:
 		Does nothing when ``_add_markers`` is ``False`` or the item carries
 		no own markers.
 
+		Steps
+		-----
+		1. Check the marker option and the item's markers.
+		2. Write marker names to the item's hierarchy node.
+
 		Parameters
 		----------
-		item : pytest.Item
-			The test item whose :attr:`~pytest.Item.own_markers` to persist.
+		item
+		    The test item whose :attr:`~pytest.Item.own_markers` to persist.
 		"""
 		if self._add_markers and item.own_markers:
 			key_path: list[str] = self.get_key_path(path=item.nodeid)
@@ -358,14 +449,19 @@ class CollectionDict:
 		``Session`` nodes and the virtual root node (``nodeid == "."``) are
 		always skipped.
 
+		Steps
+		-----
+		1. Find matching non-session parent nodes.
+		2. Call the supplied writer for each key-value pair.
+
 		Parameters
 		----------
-		search_type : list[str or CollectTypes]
-			Node type names to match (``type(parent).__name__``).
-		property_dict : dict[Any, Any]
-			Key-value pairs passed individually to *func*.
-		func : callable
-			Either :meth:`set_attribute` or :meth:`set_sub_element`.
+		search_type
+		    Node type names to match (``type(parent).__name__``).
+		property_dict
+		    Key-value pairs passed individually to *func*.
+		func
+		    Either :meth:`set_attribute` or :meth:`set_sub_element`.
 		"""
 		for item in self.items:
 			for parent in item.iter_parents():
@@ -383,14 +479,21 @@ class CollectionDict:
 	) -> None:
 		"""Write a single attribute on every matching parent node.
 
+		Set an attribute on matching ancestors of collected items.
+
+		Steps
+		-----
+		1. Find matching non-session parent nodes.
+		2. Write the attribute at each matching path.
+
 		Parameters
 		----------
-		search_type : list[str or CollectTypes]
-			Node type names to match.
-		key : str
-			Attribute key (``"@"`` prepended if absent).
-		value : Any
-			Attribute value.
+		search_type
+		    Node type names to match.
+		key
+		    Attribute key (``"@"`` prepended if absent).
+		value
+		    Attribute value.
 		"""
 		for item in self.items:
 			for parent in item.iter_parents():
@@ -406,12 +509,18 @@ class CollectionDict:
 	) -> None:
 		"""Write multiple attributes on every matching parent node.
 
+		Set several attributes on matching item ancestors.
+
+		Steps
+		-----
+		1. Delegate the attribute mapping to the parent-node writer.
+
 		Parameters
 		----------
-		search_type : list[str or CollectTypes]
-			Node type names to match.
-		attr_dict : dict[Any, Any]
-			Key-value pairs to store; ``"@"`` is prepended to each key if absent.
+		search_type
+		    Node type names to match.
+		attr_dict
+		    Key-value pairs to store; ``"@"`` is prepended to each key if absent.
 		"""
 		self._dict_on_parent_types(
 		    search_type=search_type,
@@ -425,14 +534,19 @@ class CollectionDict:
 		Sub-element keys must not start with ``"@"``; a leading ``"@"`` is
 		stripped automatically.
 
+		Steps
+		-----
+		1. Remove a leading ``@`` from the key if present.
+		2. Write the value at the extended path.
+
 		Parameters
 		----------
-		key_path : list[str]
-			Path to the target parent node.
-		key : str
-			Sub-element key; leading ``"@"`` is removed if present.
-		value : Any
-			Value to store.
+		key_path
+		    Path to the target parent node.
+		key
+		    Sub-element key; leading ``"@"`` is removed if present.
+		value
+		    Value to store.
 		"""
 		if key.startswith("@"):
 			key = key[1:]
@@ -444,13 +558,19 @@ class CollectionDict:
 	def set_sub_element_dict(self, key_path: list[str], sub_dict: dict[Any, Any]) -> None:
 		"""Write every key-value pair in *sub_dict* as sub-elements at *key_path*.
 
+		Write each supplied entry as a hierarchy child.
+
+		Steps
+		-----
+		1. Write each key-value pair as a sub-element.
+
 		Parameters
 		----------
-		key_path : list[str]
-			Path to the target parent node.
-		sub_dict : dict[Any, Any]
-			Mapping of sub-element keys to values; leading ``"@"`` is removed
-			from each key if present.
+		key_path
+		    Path to the target parent node.
+		sub_dict
+		    Mapping of sub-element keys to values; leading ``"@"`` is removed
+		    from each key if present.
 		"""
 		for key, value in sub_dict.items():
 			self.set_sub_element(key_path=key_path, key=key, value=value)
@@ -462,12 +582,18 @@ class CollectionDict:
 	) -> None:
 		"""Write a sub-element dict on every matching parent node.
 
+		Set several child values on matching item ancestors.
+
+		Steps
+		-----
+		1. Delegate the sub-element mapping to the parent-node writer.
+
 		Parameters
 		----------
-		search_type : list[str or CollectTypes]
-			Node type names to match.
-		sub_dict : dict[Any, Any]
-			Key-value pairs to store as sub-elements.
+		search_type
+		    Node type names to match.
+		sub_dict
+		    Key-value pairs to store as sub-elements.
 		"""
 		self._dict_on_parent_types(
 		    search_type=search_type,
@@ -482,12 +608,19 @@ class CollectionDict:
 	) -> None:
 		"""Apply *func* for each named attribute found on each item.
 
+		Copy available item attributes using the supplied writer.
+
+		Steps
+		-----
+		1. Find each item's hierarchy path.
+		2. Write each requested attribute that exists on the item.
+
 		Parameters
 		----------
-		attributes : list[str]
-			Attribute names to look up via :func:`hasattr` / :func:`getattr`.
-		func : callable
-			Either :meth:`set_attribute` or :meth:`set_sub_element`.
+		attributes
+		    Attribute names to look up via :func:`hasattr` / :func:`getattr`.
+		func
+		    Either :meth:`set_attribute` or :meth:`set_sub_element`.
 		"""
 		for item in self.items:
 			key_path: list[str] = self.get_key_path(path=item.nodeid)
@@ -498,20 +631,32 @@ class CollectionDict:
 	def set_item_attributes_as_attribute(self, attributes: list[str]) -> None:
 		"""Store named item attributes as ``@``-prefixed hierarchy attributes.
 
+		Copy selected pytest item attributes as hierarchy attributes.
+
+		Steps
+		-----
+		1. Delegate item attribute copying to the attribute writer.
+
 		Parameters
 		----------
-		attributes : list[str]
-			Names of :class:`pytest.Item` attributes to persist.
+		attributes
+		    Names of :class:`pytest.Item` attributes to persist.
 		"""
 		self._set_item_attribute_per_item(attributes=attributes, func=self.set_attribute)
 
 	def set_item_attributes_as_sub_element(self, attributes: list[str]) -> None:
 		"""Store named item attributes as sub-element hierarchy keys.
 
+		Copy selected pytest item attributes as child keys.
+
+		Steps
+		-----
+		1. Delegate item attribute copying to the sub-element writer.
+
 		Parameters
 		----------
-		attributes : list[str]
-			Names of :class:`pytest.Item` attributes to persist.
+		attributes
+		    Names of :class:`pytest.Item` attributes to persist.
 		"""
 		self._set_item_attribute_per_item(attributes=attributes, func=self.set_sub_element)
 
@@ -521,14 +666,22 @@ class CollectionDict:
 		Called by
 		:meth:`~pytest_item_dict.plugin.ItemDictPlugin.pytest_collection_modifyitems`
 		after the hierarchy has been populated.
+
+		Steps
+		-----
+		1. Write each item's markers when marker collection is enabled.
 		"""
 		if self._add_markers:
 			for item in self.items:
 				self.set_marker_attribute(item=item)
 
 	def run_hooks(self) -> None:
-		"""Invoke registered plugin hooks.
+		"""Access the pytest hook relay.
 
-		Reserved for future use; currently a no-op placeholder.
+		This placeholder does not invoke any hooks.
+
+		Steps
+		-----
+		1. Access the configuration's hook relay.
 		"""
 		self._config.hook

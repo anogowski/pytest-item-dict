@@ -2,13 +2,18 @@
 #	Dual License: BSD-3-Clause AND MPL-2.0	#
 #	Copyright (c) 2024, Adam Nogowski		#
 #############################################
-"""Test-run hierarchy dictionary with outcome tracking and metric aggregation.
+"""Build test-run hierarchies with outcome and duration metrics.
 
 This module provides :class:`TestDict`, a sub-class of
 :class:`~pytest_item_dict.collect_dict.CollectionDict` that extends the
 collection-time hierarchy with per-test outcomes, durations, and markers, then
 *aggregates* those metrics upward through the hierarchy so that every parent
 node (class, module, folder) exposes summarised counts and total duration.
+
+Steps
+-----
+1. Import the collection hierarchy and metric definitions.
+2. Define the test-run hierarchy builder.
 """
 
 # Python Imports
@@ -26,38 +31,38 @@ from pytest_item_dict.collect_dict import CollectionDict
 
 
 class TestDict(CollectionDict):
-	"""Extends :class:`CollectionDict` with per-test metrics and aggregation.
+	"""Extend collection hierarchies with test-run metrics.
 
 	After a test session completes, calling :meth:`aggregate_counts` populates
 	every non-leaf node with ``@counts`` (outcome breakdown) and, when
 	durations are enabled, ``@total_duration`` (summed child durations in
 	seconds).
 
-	Parameters
-	----------
-	config : pytest.Config
-		Active pytest configuration object.
+	Steps
+	-----
+	1. Initialize the collection hierarchy and metric options.
+	2. Record individual results and aggregate enabled metrics.
 
 	Attributes
 	----------
 	UNEXECUTED : str
-		Sentinel outcome value (``"unexecuted"``) assigned to tests that were
-		collected but not yet executed.
+	    Sentinel outcome value (``"unexecuted"``) assigned to tests that were
+	    collected but not yet executed.
 	EXECUTED : str
-		Key used inside ``@counts`` for the number of tests that ran
-		(``total - unexecuted``).
+	    Key used inside ``@counts`` for the number of tests that ran
+	    (``total - unexecuted``).
 	_set_outcomes : bool
-		Whether to record individual test outcomes in the hierarchy.
+	    Whether to record individual test outcomes in the hierarchy.
 	_set_durations : bool
-		Whether to record individual and aggregated durations in the hierarchy.
+	    Whether to record individual and aggregated durations in the hierarchy.
 	_update_on_test : bool
-		Whether to update the hierarchy dict after each individual test
-		(real-time) rather than only at session end.
+	    Whether to update the hierarchy dict after each individual test
+	    (real-time) rather than only at session end.
 	_set_hierarchy_outcomes : bool
-		Whether to aggregate outcome counts (``@counts``) at every non-leaf node.
+	    Whether to aggregate outcome counts (``@counts``) at every non-leaf node.
 	_set_hierarchy_durations : bool
-		Whether to aggregate total durations (``@total_duration``) at every
-		non-leaf node.
+	    Whether to aggregate total durations (``@total_duration``) at every
+	    non-leaf node.
 	"""
 
 	__test__: bool = False  # Prevent pytest from collecting this class as a test case
@@ -66,6 +71,20 @@ class TestDict(CollectionDict):
 	EXECUTED: Final[str] = "executed"
 
 	def __init__(self, config: Config) -> None:
+		"""Initialize test-run hierarchy options.
+
+		Read marker, outcome, duration, and phase-reporting settings.
+
+		Steps
+		-----
+		1. Initialize the collection hierarchy.
+		2. Read the test-run reporting options.
+
+		Parameters
+		----------
+		config
+		    Active pytest configuration.
+		"""
 		super().__init__(config=config)
 		self._add_markers: bool = bool(config.getini(name=INIOptions.SET_TEST_MARKERS))
 		self._set_durations: bool = bool(config.getini(name=INIOptions.SET_TEST_DURATIONS))
@@ -81,67 +100,103 @@ class TestDict(CollectionDict):
 
 	@property
 	def set_outcomes(self) -> bool:
-		"""Whether to record individual test outcomes.
+		"""Return whether individual outcomes are recorded.
+
+		Expose the configured outcome-recording option.
+
+		Steps
+		-----
+		1. Return the stored option.
 
 		Returns
 		-------
-		bool
-			Value of the ``set_test_dict_outcomes`` ini option.
+		result :
+		    Value of the ``set_test_dict_outcomes`` ini option.
 		"""
 		return self._set_outcomes
 
 	@property
 	def set_durations(self) -> bool:
-		"""Whether to record individual and aggregated durations.
+		"""Return whether individual durations are recorded.
+
+		Expose the configured duration-recording option.
+
+		Steps
+		-----
+		1. Return the stored option.
 
 		Returns
 		-------
-		bool
-			Value of the ``set_test_dict_durations`` ini option.
+		result :
+		    Value of the ``set_test_dict_durations`` ini option.
 		"""
 		return self._set_durations
 
 	@property
 	def update_on_test(self) -> bool:
-		"""Whether to update the hierarchy after every individual test.
+		"""Return whether results update after each test.
+
+		Expose the configured per-test update option.
+
+		Steps
+		-----
+		1. Return the stored option.
 
 		Returns
 		-------
-		bool
-			Value of the ``update_dict_on_test`` ini option.
+		result :
+		    Value of the ``update_dict_on_test`` ini option.
 		"""
 		return self._update_on_test
 
 	@property
 	def set_hierarchy_outcomes(self) -> bool:
-		"""Whether to aggregate outcome counts at every non-leaf hierarchy node.
+		"""Return whether hierarchy outcomes are aggregated.
+
+		Expose the configured hierarchy outcome option.
+
+		Steps
+		-----
+		1. Return the stored option.
 
 		Returns
 		-------
-		bool
-			Value of the ``set_test_hierarchy_dict_outcomes`` ini option.
+		result :
+		    Value of the ``set_test_hierarchy_dict_outcomes`` ini option.
 		"""
 		return self._set_hierarchy_outcomes
 
 	@property
 	def set_hierarchy_durations(self) -> bool:
-		"""Whether to aggregate total durations at every non-leaf hierarchy node.
+		"""Return whether hierarchy durations are aggregated.
+
+		Expose the configured hierarchy duration option.
+
+		Steps
+		-----
+		1. Return the stored option.
 
 		Returns
 		-------
-		bool
-			Value of the ``set_test_hierarchy_dict_durations`` ini option.
+		result :
+		    Value of the ``set_test_hierarchy_dict_durations`` ini option.
 		"""
 		return self._set_hierarchy_durations
 
 	@property
 	def set_setup_teardown(self) -> bool:
-		"""Whether to record setup/teardown phase outcomes in the hierarchy.
+		"""Return whether setup and teardown outcomes are recorded.
+
+		Expose the configured phase-reporting option.
+
+		Steps
+		-----
+		1. Return the stored option.
 
 		Returns
 		-------
-		bool
-			Value of the ``set_test_dict_setup_teardown`` ini option.
+		result :
+		    Value of the ``set_test_dict_setup_teardown`` ini option.
 		"""
 		return self._set_setup_teardown
 
@@ -155,6 +210,11 @@ class TestDict(CollectionDict):
 		Called immediately after collection so that tests that are never
 		reached (e.g. due to a session-abort) retain a meaningful outcome
 		rather than being absent from the hierarchy.
+
+		Steps
+		-----
+		1. Set each item's outcome to ``unexecuted``.
+		2. Write each initial outcome to the hierarchy.
 		"""
 		if self._set_outcomes:
 			for item in self.items:
@@ -166,6 +226,10 @@ class TestDict(CollectionDict):
 
 		Iterates over all items and calls :meth:`set_outcome_attribute` for
 		each.  Useful for a final one-shot sync at session end.
+
+		Steps
+		-----
+		1. Write the current outcome for each collected item.
 		"""
 		if self._set_outcomes:
 			for item in self.items:
@@ -174,10 +238,17 @@ class TestDict(CollectionDict):
 	def set_outcome_attribute(self, item: Item) -> None:
 		"""Write *item*'s ``outcome`` attribute into the test-dict hierarchy.
 
+		Persist the outcome when reporting is enabled and the item has one.
+
+		Steps
+		-----
+		1. Check the reporting option and item attribute.
+		2. Write the outcome at the item path.
+
 		Parameters
 		----------
-		item : pytest.Item
-			The test item whose outcome to persist.
+		item
+		    The test item whose outcome to persist.
 		"""
 		if self._set_outcomes and hasattr(item, TestProperties.OUTCOME):
 			key_path: list[str] = self.get_key_path(path=item.nodeid)
@@ -197,10 +268,15 @@ class TestDict(CollectionDict):
 		The duration is stored as a plain :class:`float` (seconds) to
 		facilitate numeric aggregation in :meth:`aggregate_counts`.
 
+		Steps
+		-----
+		1. Check the reporting option and item attribute.
+		2. Convert the duration to seconds and write it at the item path.
+
 		Parameters
 		----------
-		item : pytest.Item
-			The test item whose ``duration`` attribute to persist.
+		item
+		    The test item whose ``duration`` attribute to persist.
 		"""
 		if self._set_durations and hasattr(item, TestProperties.DURATION):
 			key_path: list[str] = self.get_key_path(path=item.nodeid)
@@ -225,10 +301,15 @@ class TestDict(CollectionDict):
 		:data:`~pytest_item_dict.item_dict_enums.SETUP_TEARDOWN_KEYS` it is
 		never counted by :meth:`_aggregate_node`.
 
+		Steps
+		-----
+		1. Check the reporting option and item attribute.
+		2. Write the outcome under the appropriate setup node.
+
 		Parameters
 		----------
-		item : pytest.Item
-			The test item whose ``setup_outcome`` attribute to persist.
+		item
+		    The test item whose ``setup_outcome`` attribute to persist.
 		"""
 		if not self._set_setup_teardown or not hasattr(item, TestProperties.SETUP_OUTCOME):
 			return
@@ -248,10 +329,15 @@ class TestDict(CollectionDict):
 		:data:`~pytest_item_dict.item_dict_enums.SETUP_TEARDOWN_KEYS` it is
 		never counted by :meth:`_aggregate_node`.
 
+		Steps
+		-----
+		1. Check the reporting option and item attribute.
+		2. Write the outcome under the appropriate teardown node.
+
 		Parameters
 		----------
-		item : pytest.Item
-			The test item whose ``teardown_outcome`` attribute to persist.
+		item
+		    The test item whose ``teardown_outcome`` attribute to persist.
 		"""
 		if not self._set_setup_teardown or not hasattr(item, TestProperties.TEARDOWN_OUTCOME):
 			return
@@ -271,10 +357,15 @@ class TestDict(CollectionDict):
 		under the key ``setup_class`` at the class-level hierarchy node so
 		that it appears as a sibling to the test methods.
 
+		Steps
+		-----
+		1. Check the reporting option, outcome, and class.
+		2. Write the outcome at the parent class node.
+
 		Parameters
 		----------
-		item : pytest.Item
-			The first test item in the class.
+		item
+		    The first test item in the class.
 		"""
 		if not self._set_setup_teardown or not hasattr(item, TestProperties.SETUP_OUTCOME) or getattr(item, "cls", None) is None:
 			return
@@ -294,10 +385,15 @@ class TestDict(CollectionDict):
 		call).  Stored under the key ``teardown_class`` at the class-level
 		hierarchy node.
 
+		Steps
+		-----
+		1. Check the reporting option, outcome, and class.
+		2. Write the outcome at the parent class node.
+
 		Parameters
 		----------
-		item : pytest.Item
-			The last test item in the class.
+		item
+		    The last test item in the class.
 		"""
 		if not self._set_setup_teardown or not hasattr(item, TestProperties.TEARDOWN_OUTCOME) or getattr(item, "cls", None) is None:
 			return
@@ -315,14 +411,18 @@ class TestDict(CollectionDict):
 	def aggregate_counts(self) -> None:
 		"""Recursively aggregate outcome counts and durations through the hierarchy.
 
-		For every non-leaf node (folder, module, class) computes and stores
-		``@counts``, a mapping of outcome label to test count.  When
-		``set_test_dict_durations`` is enabled, also stores ``@total_duration``
-		(float, seconds) at every non-leaf node.
+		For each non-leaf node, compute outcome counts and duration totals.
+		Store ``@counts`` when ``set_test_hierarchy_dict_outcomes`` is enabled
+		and ``@total_duration`` when ``set_test_hierarchy_dict_durations`` is
+		enabled.
 
 		Leaf nodes are detected structurally: a node is a leaf when it contains
 		no child keys whose values are plain dicts (``@``-prefixed attribute
 		keys are ignored).
+
+		Steps
+		-----
+		1. Recursively aggregate the root hierarchy node.
 
 		Notes
 		-----
@@ -332,27 +432,27 @@ class TestDict(CollectionDict):
 
 		Examples
 		--------
-		Given a two-test module hierarchy after the run::
+		Given a two-test module hierarchy with outcome aggregation enabled::
 
-			{
-				"test_mod.py": {
-					"test_pass": {"@outcome": "passed"},
-					"test_fail": {"@outcome": "failed"},
-				}
-			}
+		    {
+		        "test_mod.py": {
+		            "test_pass": {"@outcome": "passed"},
+		            "test_fail": {"@outcome": "failed"},
+		        }
+		    }
 
 		After ``aggregate_counts()``::
 
-			{
-				"@counts": {"passed": 1, "failed": 1, "skipped": 0,
-							"unexecuted": 0, "total": 2},
-				"test_mod.py": {
-					"@counts": {"passed": 1, "failed": 1, "skipped": 0,
-								"unexecuted": 0, "total": 2},
-					"test_pass": {"@outcome": "passed"},
-					"test_fail": {"@outcome": "failed"},
-				}
-			}
+		    {
+		        "@counts": {"passed": 1, "failed": 1, "skipped": 0,
+		                    "unexecuted": 0, "total": 2, "executed": 2},
+		        "test_mod.py": {
+		            "@counts": {"passed": 1, "failed": 1, "skipped": 0,
+		                        "unexecuted": 0, "total": 2, "executed": 2},
+		            "test_pass": {"@outcome": "passed"},
+		            "test_fail": {"@outcome": "failed"},
+		        }
+		    }
 		"""
 		self._aggregate_node(self._hierarchy)
 
@@ -362,23 +462,27 @@ class TestDict(CollectionDict):
 	) -> tuple[dict[str, int], float]:
 		"""Recursively aggregate a single hierarchy node.
 
+		Count descendant outcomes and sum their durations.
+
+		Steps
+		-----
+		1. Identify test leaves and exclude setup and teardown nodes.
+		2. Aggregate child counts and durations.
+		3. Store enabled parent metrics and return the totals.
+
 		Parameters
 		----------
-		node : dict[str, Any]
-			A node from the test-dict hierarchy.  Attribute keys are prefixed
-			with ``"@"``; child nodes are plain keys whose values are ``dict``
-			instances.
+		node
+		    A node from the test-dict hierarchy.  Attribute keys are prefixed
+		    with ``"@"``; child nodes are plain keys whose values are ``dict``
+		    instances.
 
 		Returns
 		-------
-		tuple[dict[str, int], float]
-			A 2-tuple of:
-
-			counts : dict[str, int]
-				Outcome label → count for all leaf tests in this subtree, plus
-				``"total"`` for the grand total.
-			total_duration : float
-				Sum of all ``@duration`` values (seconds) in this subtree.
+		result :
+		    Outcome counts and the sum of descendant durations in seconds.
+		    Parent counts include ``"total"`` and ``"executed"``; a leaf
+		    returns its outcome and a total of one.
 		"""
 		outcome_key: str = f"@{TestProperties.OUTCOME}"
 		duration_key: str = f"@{TestProperties.DURATION}"
@@ -424,6 +528,11 @@ class TestDict(CollectionDict):
 		Iterates over :attr:`items` and calls :meth:`set_marker_attribute`
 		and :meth:`set_duration_attribute` for each item when the respective
 		ini options are enabled.
+
+		Steps
+		-----
+		1. Visit collected items when either option is enabled.
+		2. Write each enabled item property.
 		"""
 		if self._add_markers or self._set_durations:
 			for item in self.items:
@@ -444,15 +553,20 @@ class TestDict(CollectionDict):
 		class-level ``setup_class`` outcome is written at the class node.
 		Similarly for ``teardown_class`` at the last item.
 
-		This method is always called at session end so that outcomes are
-		persisted regardless of the ``update_dict_on_test`` setting.
+		When setup/teardown reporting is enabled, this method is called at
+		session end regardless of the ``update_dict_on_test`` setting.
+
+		Steps
+		-----
+		1. Write setup and teardown outcomes for collected items.
+		2. Write applicable class-level outcomes for boundary items.
 
 		Parameters
 		----------
-		class_first_items : frozenset[pytest.Item]
-			The first collected item in each test class.
-		class_last_items : frozenset[pytest.Item]
-			The last collected item in each test class.
+		class_first_items
+		    The first collected item in each test class.
+		class_last_items
+		    The last collected item in each test class.
 		"""
 		if not self._set_setup_teardown:
 			return

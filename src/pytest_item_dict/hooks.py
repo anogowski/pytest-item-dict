@@ -3,6 +3,15 @@
 #	Copyright (c) 2024, Adam Nogowski		#
 #############################################
 
+"""Provide imports for the plugin's hook definitions.
+
+The module currently declares no hook specifications.
+
+Steps
+-----
+1. Import typing and collector types.
+"""
+
 # Python Imports
 from typing import Any
 
