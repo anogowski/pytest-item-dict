@@ -333,7 +333,6 @@ class CollectionDict:
 		"""
 		current: Any = self._hierarchy
 		for key in key_path:
-			# Note 1: Missing paths and stored None values share the same result
 			if not isinstance(current, dict) or key not in current:
 				return None
 			current = current[key]
@@ -345,9 +344,8 @@ class CollectionDict:
 		A node is a test leaf when it is empty or all of its keys are
 		attribute keys (i.e. start with ``"@"``).
 
-		When called on a non-leaf root (i.e. *node* is ``None``), the result is
-		also cached in :attr:`_total_tests`. Empty and attribute-only roots
-		return before updating the cache.
+		When called on the root (i.e. *node* is ``None``), the result is also
+		cached in :attr:`_total_tests`.
 
 		Steps
 		-----
@@ -378,11 +376,11 @@ class CollectionDict:
 		if is_root:
 			node = self._hierarchy
 		if not node:
-			# Note 2: An empty root has no tests, but an empty child is a leaf
+			# Empty root means nothing was collected; empty leaf is a test item.
+			# Note 1: An empty root returns before refreshing the cached total
 			return 0 if is_root else 1
 		if all(k.startswith("@") for k in node):
 			return 1
-		# Note 3: Exclude metadata dictionaries such as @counts from test totals
 		result: int = sum(self.count_tests(node=child) for key, child in node.items() if not key.startswith("@") and isinstance(child, dict))
 		node["@tests"] = result
 		if is_root:
@@ -418,7 +416,6 @@ class CollectionDict:
 			key = f"@{key}"
 		key_path.append(key)
 		self._set_new_value(key_path=key_path, value=value)
-		# Note 4: Restore the path after a successful write for sibling updates
 		key_path.pop()
 
 	def set_marker_attribute(self, item: Item) -> None:
@@ -439,7 +436,6 @@ class CollectionDict:
 		"""
 		if self._add_markers and item.own_markers:
 			key_path: list[str] = self.get_key_path(path=item.nodeid)
-			# Note 5: own_markers excludes markers inherited from parent nodes
 			markers: list[str] = [marker.name for marker in item.own_markers]
 			self.set_attribute(key_path=key_path, key="@markers", value=markers)
 
@@ -468,10 +464,10 @@ class CollectionDict:
 		func
 		    Either :meth:`set_attribute` or :meth:`set_sub_element`.
 		"""
+		# Note 2: Shared ancestors are visited once for each descendant item
 		for item in self.items:
 			for parent in item.iter_parents():
 				type_name: str = type(parent).__name__
-				# Note 6: Session and virtual-root nodes represent the root itself
 				if type_name in search_type and type_name != "Session" and parent.nodeid != ".":
 					key_path: list[str] = self.get_key_path(path=parent.nodeid)
 					for key, value in property_dict.items():

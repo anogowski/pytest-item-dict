@@ -33,10 +33,10 @@ from pytest_item_dict.collect_dict import CollectionDict
 class TestDict(CollectionDict):
 	"""Extend collection hierarchies with test-run metrics.
 
-	After a test session completes, :meth:`aggregate_counts` stores
-	``@counts`` and ``@total_duration`` on non-leaf nodes when their
-	respective hierarchy options are enabled. Recording individual
-	durations requires a separate option.
+	After a test session completes, calling :meth:`aggregate_counts` populates
+	every non-leaf node with ``@counts`` (outcome breakdown) and, when
+	durations are enabled, ``@total_duration`` (summed child durations in
+	seconds).
 
 	Steps
 	-----
@@ -54,7 +54,7 @@ class TestDict(CollectionDict):
 	_set_outcomes : bool
 	    Whether to record individual test outcomes in the hierarchy.
 	_set_durations : bool
-	    Whether to record individual durations in the hierarchy.
+	    Whether to record individual and aggregated durations in the hierarchy.
 	_update_on_test : bool
 	    Whether to update the hierarchy dict after each individual test
 	    (real-time) rather than only at session end.
@@ -487,12 +487,12 @@ class TestDict(CollectionDict):
 		outcome_key: str = f"@{TestProperties.OUTCOME}"
 		duration_key: str = f"@{TestProperties.DURATION}"
 
-		# Note 12: Phase-result nodes must not be counted as additional tests
+		# Structural leaf detection: no non-attribute dict children.
 		child_keys: list[str] = [k for k, v in node.items() if not k.startswith("@") and isinstance(v, dict) and k not in SETUP_TEARDOWN_KEYS]
 
+		# Note 6: Even an empty node is treated as a single test leaf
 		if not child_keys:
 			# ── Leaf node ──────────────────────────────────────────────
-			# Note 13: Missing outcome data is aggregated as unexecuted
 			outcome: str = node.get(outcome_key, self.UNEXECUTED)
 			duration: float = float(node.get(duration_key, 0.0))
 			return {outcome: 1, "total": 1}, duration
@@ -501,6 +501,7 @@ class TestDict(CollectionDict):
 		counts: defaultdict[str, int] = defaultdict(int)
 		total_duration: float = 0.0
 
+		# Note 7: Totals propagate even when parent-node storage is disabled
 		for key in child_keys:
 			child_counts, child_duration = self._aggregate_node(node[key])
 			for label, count in child_counts.items():
@@ -510,11 +511,11 @@ class TestDict(CollectionDict):
 		# Guarantee all standard outcome keys are present even when zero.
 		for outcome in ("passed", "failed", "skipped", self.UNEXECUTED):
 			counts.setdefault(outcome, 0)
-		# Note 14: Derive executed from the total so all outcomes are included
 		counts[self.EXECUTED] = counts["total"] - counts[self.UNEXECUTED]
 
 		if self._set_hierarchy_outcomes:
 			node[f"@{TestProperties.COUNTS}"] = dict(counts)
+		# Note 8: Recording individual durations uses a separate configuration option
 		if self._set_hierarchy_durations:
 			node[f"@{TestProperties.TOTAL_DURATION}"] = total_duration
 

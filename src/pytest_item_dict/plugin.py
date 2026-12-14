@@ -270,7 +270,7 @@ class ItemDictPlugin:
 			setattr(item, TestProperties.OUTCOME, "unexecuted")
 		self.collect_dict.create_hierarchy_dict(items=items)
 
-		# Note 8: A deep copy keeps runtime updates out of the collection snapshot
+		# Note 3: Copy before adding markers so each hierarchy has its own option
 		self.test_dict.hierarchy = deepcopy(self.collect_dict.hierarchy)
 		self.test_dict.items = items
 
@@ -278,7 +278,7 @@ class ItemDictPlugin:
 		self.test_dict.set_unexecuted_test_outcomes()
 
 		if self.test_dict.set_setup_teardown:
-			# Note 9: Class setup and teardown are reported through boundary items
+			# Note 4: Class objects distinguish same-named classes in different modules
 			class_first: dict[type, Item] = {}
 			class_last: dict[type, Item] = {}
 			for item in items:
@@ -374,15 +374,14 @@ class ItemDictPlugin:
 		    Delegation point; the wrapped hook produces the
 		    :class:`~pytest.TestReport`.
 		"""
-		# Note 10: Yield lets pytest create the report before this wrapper reads it
 		outcome = yield
 		report: TestReport = outcome.get_result()
 
 		if hasattr(item, TestProperties.DURATION):
-			# Note 11: Each phase contributes to the same per-item duration
 			prev_duration: float = getattr(item, TestProperties.DURATION)
 			setattr(item, TestProperties.DURATION, prev_duration + report.duration)
 
+		# Note 5: Without a call phase, setup failures retain the unexecuted outcome
 		match report.when:
 
 			case "call":
